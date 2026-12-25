@@ -1,0 +1,18 @@
+// Bot melawan bot tanpa tampilan, beberapa pertandingan sekaligus. Pakai: node tes/tes-sim.js [jumlah] [menit-permainan]
+// Pertandingan ketujuh adalah uji ketahanan: tidak ada yang bisa menang, jadi berjalan penuh selama menit yang diminta.
+import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url'; import { cpus } from 'node:os';
+import { buatPeta, rakitPeta, TEMA } from '../peta.js'; import { Sim } from '../sim.js'; import { Bot } from '../bot.js'; import { DAFTAR_NEGARA } from '../public/data.js';
+const N = +process.argv[2] || 7, MENIT = +process.argv[3] || 45, SATU = process.argv[4], tema = Object.keys(TEMA); let gagal = 0;
+if (SATU === undefined) {
+  const antre = Array.from({ length: N }, (_, i) => N - 1 - i); await Promise.all(Array.from({ length: Math.max(2, Math.min(7, cpus().length - 3)) }).map(async () => { for (let i; (i = antre.shift()) !== undefined;) await new Promise(ok => { let t = ''; const c = spawn(process.execPath, [fileURLToPath(import.meta.url), N, MENIT, i]); c.stdout.on('data', d => t += d); c.stderr.on('data', d => t += d); c.on('close', k => { process.stdout.write(t); if (k) gagal++; ok(); }); }); }));
+} else for (let g = +SATU; g === +SATU; g++) {
+  const tahan = g === 6;
+  const jml = tahan ? 4 : [2, 4, 2, 8, 4, 3][g % 6], pakai = [0, 'cincin4', 0, 'tengah8', 'rempah4', 0, 0][g % 7], peta = pakai ? rakitPeta({ peta: pakai }) : buatPeta({ tema: tema[g % 4], ukuran: jml > 4 ? 'besar' : ['kecil', 'sedang'][g & 1], benih: 31 + g * 7, pemain: jml, laut: g !== 2 }), s = new Sim(peta, Array.from({ length: jml }, (_, i) => ({ nama: 'Bot' + i, negara: DAFTAR_NEGARA[(g * 5 + i * 3) % DAFTAR_NEGARA.length], tim: jml === 4 ? i & 1 : i })), { benih: g + 1, peti: g % 2 === 0, unitAwal: 10 }), bot = s.p.map(p => new Bot(s, p.no, 'sulit'));
+  if (tahan) { s.cekMenang = () => {}; } let puncak = 0, lambat = 0, byte = 0, js = 0; const kapal = new Map(), t0 = performance.now(), langkah = MENIT * 60 * 20; let i = 0;
+  for (; i < langkah && !s.selesai; i++) { const a = performance.now(); s.langkah(); for (const b of bot) b.langkah(); if (i % 2 === 0) { for (const p of s.p) { const k = s.kabar(p.no); byte += k.bin.length; if (k.js) js += JSON.stringify(k.js).length; if (i % 10 === 0) s.hud(p.no); } s.bersihKabar(); } if (i % 100 === 0) for (const e of s.e.values()) if (e.S.laut && !kapal.has(e.id)) kapal.set(e.id, e.t); const d = performance.now() - a; if (d > lambat) lambat = d; if (s.e.size > puncak) puncak = s.e.size;
+    if (i % 200 === 0) for (const e of s.e.values()) { if (!Number.isFinite(e.x + e.z + e.hp + e.r + e.tr)) { console.log('NaN', e.t, e.p); gagal++; } if (e.u && !e.S.udara && !s.lewat(s.sel(e.x, e.z), e.S.L)) e.sangkut = (e.sangkut || 0) + 1; else e.sangkut = 0; if (e.sangkut > 3) { console.log('tersangkut', e.t, e.p.k); gagal++; e.sangkut = -99; } } }
+  const ms = performance.now() - t0; console.log(`#${g + 1} ${jml}p ${peta.tema} ${peta.n}: ${(s.t / 60).toFixed(1)} mnt, ${s.selesai ? 'tim ' + s.selesai.tim + ' menang' : 'belum selesai'}, puncak ${puncak}, ${(ms / i).toFixed(2)} ms/langkah (terberat ${lambat.toFixed(0)}), ${(byte / jml / s.t / 1024).toFixed(1)}+${(js / jml / s.t / 1024).toFixed(1)} KB/dtk, memori ${(process.memoryUsage().heapUsed / 1048576).toFixed(0)} MB${tahan ? ' (uji ketahanan)' : ''}`);
+  const jk = {}; for (const t of kapal.values()) jk[t] = (jk[t] || 0) + 1; console.log('   kapal dibuat:', JSON.stringify(jk), 'laut', s.laut.reduce((a, b) => a + b, 0));
+  console.log('   ' + s.p.map(p => `${p.negara}:${p.stat.tambang}$ b${p.stat.bangun} k${p.stat.bunuh}${p.kalah ? ' KALAH' : ''}`).join(' | '));
+}
+if (SATU === undefined) console.log(gagal ? `GAGAL ${gagal}` : 'LULUS'); process.exit(gagal ? 1 : 0);

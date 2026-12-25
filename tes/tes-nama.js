@@ -1,0 +1,4 @@
+// Fungsi kelas tidak boleh tertimpa oleh data bernama sama (this.nama = ...). Bentrok seperti itu baru ketahuan saat permainan berjalan.
+import { readFileSync, readdirSync } from 'fs'; let gagal = 0, jml = 0; const di = new URL('../', import.meta.url);
+for (const f of ['sim.js', 'bot.js', 'room.js', ...readdirSync(new URL('public/', di)).filter(f => f.endsWith('.js')).map(f => 'public/' + f)]) { const s = readFileSync(new URL(f, di), 'utf8'); for (const k of s.split(/^(?=(?:export )?class )/m).slice(1)) for (const [, m] of k.matchAll(/^  (?:async )?([a-zA-Z]\w*)\([^)]*\) \{/gm)) { if (['constructor', 'if', 'for', 'while', 'switch'].includes(m)) continue; jml++; if (new RegExp(`this\\.${m} = `).test(k)) { gagal++; console.log(`  GAGAL ${f}: ${m}() tertimpa this.${m}`); } } }
+console.log(`${jml} fungsi diperiksa, ${gagal} bentrok`, gagal ? 'GAGAL' : 'LULUS'); process.exit(gagal || !jml ? 1 : 0);

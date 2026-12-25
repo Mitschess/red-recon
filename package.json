@@ -1,0 +1,9 @@
+{
+  "name": "red-recon",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "start": "node server.js", "test": "node tes/tes-model.mjs && node tes/tes-peta.js && node tes/tes-laut.js && node tes/tes-unit.js && node tes/tes-nama.js && node tes/tes-aturan.js && node tes/tes-asing.js && node tes/tes-net.js && node tes/tes-suara.js && node tes/tes-delapan.js && node tes/tes-sim.js" },
+  "engines": { "node": ">=18" },
+  "dependencies": { "three": "^0.188.0", "ws": "^8.23.4" }
+}

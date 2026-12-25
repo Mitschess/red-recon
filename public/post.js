@@ -1,0 +1,52 @@
+// Olah gambar akhir: bayangan sela (AO), kabut perang, bloom, warna film, dan penghalus tepi.
+import * as T from 'three'; import { opt } from './setelan.js'; import { derau } from './medan.js';
+const VS = 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }';
+const sh = (fs, uni) => new T.ShaderMaterial({ vertexShader: VS, fragmentShader: 'varying vec2 u;' + fs, uniforms: Object.fromEntries(Object.entries(uni).map(([k, v]) => [k, { value: v }])), depthTest: false, depthWrite: false, toneMapped: false });
+const Z = 'uniform highp sampler2D dep; uniform float near, far; float zed(vec2 p){ float d = textureLod(dep, p, 0.).x; return near * far / (far - d * (far - near)); }', v2 = () => new T.Vector2();
+export class Post {
+  constructor(r) {
+    this.r = r; this.cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.q = new T.Mesh(new T.PlaneGeometry(2, 2)); this.q.frustumCulled = false; this.s = new T.Scene(); this.s.add(this.q);
+    this.copy = sh('uniform sampler2D t; uniform float cut; void main(){ vec3 c = max(texture2D(t, u).rgb, 0.); float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(cut > 0. ? min(c * smoothstep(cut, cut + 1.6, l), vec3(14.)) : min(c, vec3(8.)), 1.); }', { t: null, cut: 0 });
+    this.blur = sh('uniform sampler2D t; uniform vec2 d; void main(){ vec3 c = texture2D(t, u).rgb * .2270; c += (texture2D(t, u + d * 1.385).rgb + texture2D(t, u - d * 1.385).rgb) * .3162; c += (texture2D(t, u + d * 3.231).rgb + texture2D(t, u - d * 3.231).rgb) * .0703; gl_FragColor = vec4(c, 1.); }', { t: null, d: v2() });
+    this.occ = sh(Z + `uniform vec2 px; uniform float tanf, asp; vec3 pos(vec2 p){ float z = zed(p); return vec3((p * 2. - 1.) * vec2(tanf * asp, tanf) * z, -z); }
+      void main(){ vec3 P = pos(u), a = pos(u + vec2(px.x, 0.)) - P, b = P - pos(u - vec2(px.x, 0.)), c = pos(u + vec2(0., px.y)) - P, d = P - pos(u - vec2(0., px.y)); vec3 N = normalize(cross(abs(a.z) < abs(b.z) ? a : b, abs(c.z) < abs(d.z) ? c : d)); float f = fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711, .005837)))) * 6.2832, o = 0.;
+      float o2 = 0.; for (int i = 0; i < CONTOH; i++) { float k = (float(i) + .6) / float(CONTOH), g = f + float(i) * 2.399963; vec2 a = vec2(cos(g) / asp, sin(g)) * k / (-P.z * tanf); vec3 D = pos(u + a * .55) - P; float l = dot(D, D); o += max(0., dot(N, D) - .0016 * -P.z) / (l + .01) * smoothstep(.55, .04, l);
+      #if CONTOH > 12
+      // Bayangan lebar di kaki bangunan dan tebing
+      D = pos(u - a * 1.9) - P; l = dot(D, D); o2 += max(0., dot(N, D) - .003 * -P.z) / (l + .08) * smoothstep(4., .6, l);
+      #endif
+      } gl_FragColor = vec4(clamp(1. - o / float(CONTOH) * .5 - o2 / float(CONTOH) * .42, 0., 1.), -P.z, 0., 1.); }`, { dep: null, near: 1, far: 100, px: v2(), tanf: 1, asp: 1 }); this.occ.defines = { CONTOH: 12 };
+    this.occb = sh('uniform sampler2D t; uniform vec2 d; void main(){ vec2 c = texture2D(t, u).rg; float s = c.r, w = 1.; for (int i = -3; i <= 3; i++) { if (i == 0) continue; vec2 q = texture2D(t, u + d * float(i)).rg; float k = exp(-float(i * i) * .12) * step(abs(q.g - c.g), .35); s += q.r * k; w += k; } gl_FragColor = vec4(s / w, c.g, 0., 1.); }', { t: null, d: v2() });
+    this.mix = sh(Z + `uniform sampler2D a, glow, glow2, occ, kabut, dr; uniform vec3 arah, udara, mata; uniform float langit; uniform float awan, ao, bloom, terang, nn, waktu, sakit; uniform mat4 ivp; uniform vec3 jauh;
+      vec3 film(vec3 c){ c = mat3(.59719, .07600, .02840, .35458, .90834, .13383, .04823, .01566, .83777) * c; c = (c * (c + .0245786) - .000090537) / (c * (.983729 * c + .4329510) + .238081); return clamp(mat3(1.60475, -.10208, -.00327, -.53108, 1.10813, -.07276, -.07367, -.00605, 1.07602) * c, 0., 1.); }
+      void main(){ vec3 c = max(texture2D(a, u).rgb, 0.); float d = textureLod(dep, u, 0.).x;
+      if (ao > 0.) { float o = texture2D(occ, u).r; c *= mix(vec3(o), sqrt(vec3(o)), clamp(c * 1.2, 0., 1.)); } vec3 g = texture2D(glow, u).rgb * .13 + texture2D(glow2, u).rgb * .09;
+      vec4 w = ivp * vec4(u * 2. - 1., d * 2. - 1., 1.); w.xyz /= w.w; if (awan > 0.) { vec2 b = w.xz - arah.xz / arah.y * w.y + waktu * vec2(.55, .24); float m = texture2D(dr, b * .0052).g * .62 + texture2D(dr, b * .013 + .3).r * .3 + texture2D(dr, b * .036).g * .08; m = smoothstep(.5, .66, m) * awan; c *= mix(vec3(1.), vec3(.6, .66, .75), m); } vec2 q = w.xz / nn; vec2 k = texture2D(kabut, clamp(q, .003, .997)).rg; float luar = max(max(-q.x, q.x - 1.), max(-q.y, q.y - 1.)); k *= smoothstep(.02, -.012, luar); float ab = dot(c, vec3(.3, .59, .11));
+      vec3 lama = mix(vec3(ab), c, .45) * vec3(.42, .46, .54); c = mix(lama, c, k.g); g *= mix(.3, 1., k.g); float gelap = smoothstep(.04, .75, k.r); c = mix(vec3(.006, .0075, .0095), c, gelap) + g * bloom * gelap;
+      float zz = zed(u); c = mix(c, jauh, clamp((zz - udara.x) * udara.y, 0., udara.z) * gelap); 
+      // Langit senja dan laut sampai cakrawala. Hanya untuk pemandangan menu.
+      if (langit > 0.) { vec4 J = ivp * vec4(u * 2. - 1., 1., 1.); vec3 D = normalize(J.xyz / J.w - mata), H = normalize(arah); float mt = max(dot(D, H), 0.), hal = exp(-abs(D.y) * 9.); vec3 L = mix(vec3(.05, .085, .16), jauh, exp(-max(D.y, 0.) * 5.5)); if (D.y > 0.) { vec2 aw = D.xz / (D.y + .09); float m = texture2D(dr, aw * .045 + waktu * .0012).g * .6 + texture2D(dr, aw * vec2(.11, .16) + waktu * .002).r * .4; L = mix(L, mix(vec3(.12, .11, .14), vec3(1.5, .72, .38), pow(mt, 3.)), smoothstep(.47, .68, m) * .75 * smoothstep(0., .1, D.y)); } else { float t = mata.y / max(-D.y, 1e-3); vec2 P = mata.xz + D.xz * t; float om = texture2D(dr, P * .09 + waktu * .01).g; L = mix(vec3(.02, .045, .06) + om * .03 + pow(mt, 6.) * vec3(.5, .26, .12) * om, jauh, clamp((t - udara.x) * udara.y, 0., 1.)); }
+        L += vec3(1.5, .62, .22) * (pow(mt, 24.) * .8 + pow(mt, 4.) * .22) * hal; c = mix(L, c, d < 1. ? gelap : 0.); }
+      vec2 v = u - .5; c *= 1. - dot(v, v) * .42; c = film(c * terang); float l = dot(c, vec3(.2126, .7152, .0722)); c = mix(vec3(l), c, .96); c = mix(c * vec3(.95, .99, 1.06), c * vec3(1.025, 1., .965), smoothstep(.08, .6, l));
+      c = mix(c * 12.92, 1.055 * pow(max(c, 0.), vec3(1. / 2.4)) - .055, step(.0031308, c)); c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) / 200.; gl_FragColor = vec4(c, 1.); }`,
+      { dep: null, near: 1, far: 100, a: null, glow: null, glow2: null, occ: null, kabut: null, ao: 0, bloom: 1, terang: 1.1, nn: 1, waktu: 0, sakit: 0, ivp: new T.Matrix4(), jauh: new T.Color('#9fb4c4'), dr: derau(), awan: 0, arah: new T.Vector3(0, 1, 0), udara: new T.Vector3(60, .0045, .28), mata: new T.Vector3(), langit: 0 });
+    this.tepi = sh(`uniform sampler2D t; uniform vec2 px; float l(vec3 c){ return dot(c, vec3(.299, .587, .114)); }
+      void main(){ vec3 m = texture2D(t, u).rgb; float M = l(m), a = l(texture2D(t, u - px).rgb), b = l(texture2D(t, u + px * vec2(1., -1.)).rgb), c = l(texture2D(t, u + px * vec2(-1., 1.)).rgb), d = l(texture2D(t, u + px).rgb); vec3 tj = m + (m * 4. - texture2D(t, u + vec2(px.x, 0.)).rgb - texture2D(t, u - vec2(px.x, 0.)).rgb - texture2D(t, u + vec2(0., px.y)).rgb - texture2D(t, u - vec2(0., px.y)).rgb) * .13;
+      float lo = min(M, min(min(a, b), min(c, d))), hi = max(M, max(max(a, b), max(c, d))); if (hi - lo < max(.04, hi * .11)) { gl_FragColor = vec4(tj, 1.); return; }
+      vec2 g = vec2(c + d - a - b, a + c - b - d); g = clamp(g / (min(abs(g.x), abs(g.y)) + max((a + b + c + d) * .03125, .0078)), -8., 8.) * px; vec3 A = .5 * (texture2D(t, u - g / 6.).rgb + texture2D(t, u + g / 6.).rgb), B = A * .5 + .25 * (texture2D(t, u - g * .5).rgb + texture2D(t, u + g * .5).rgb); float q = l(B); gl_FragColor = vec4(q < lo || q > hi ? A : B, 1.); }`, { t: null, px: v2() });
+  }
+  ukuran() {
+    const v = this.r.getDrawingBufferSize(v2()), k = v.x + 'x' + v.y + '/' + opt.halus + opt.ao; if (this.k === k) return; this.k = k; for (const t of [this.a, this.z, this.g1, this.g2, this.f1, this.f2, this.o1, this.o2]) t?.dispose();
+    const mk = (b, o = {}) => new T.WebGLRenderTarget(max1(v.x / b), max1(v.y / b), { type: T.HalfFloatType, depthBuffer: false, ...o }); this.z = mk(1, { type: T.UnsignedByteType });
+    this.a = mk(1, { samples: opt.halus > 1 ? 4 : 0, depthBuffer: true, depthTexture: new T.DepthTexture(v.x, v.y, T.UnsignedIntType) }); this.g1 = mk(4); this.g2 = mk(4); this.f1 = mk(12); this.f2 = mk(12); const ka = opt.ao > 1 ? 1 : 2, N = opt.ao > 1 ? 20 : 12; this.o1 = mk(ka); this.o2 = mk(ka); if (this.occ.defines.CONTOH !== N) { this.occ.defines.CONTOH = N; this.occ.needsUpdate = true; }
+  }
+  pass(m, ke, set) { for (const k in set) { const u = m.uniforms[k]; if (u.value?.isVector2) u.value.set(...set[k]); else if (u.value?.isMatrix4 || u.value?.isColor || u.value?.isVector3) u.value.copy(set[k]); else u.value = set[k]; } this.q.material = m; this.r.setRenderTarget(ke); this.r.render(this.s, this.cam); }
+  lembut(a, b, n, w) { for (let i = 0; i < n; i++) { this.pass(this.blur, b, { t: a.texture, d: [w / a.width, 0] }); this.pass(this.blur, a, { t: b.texture, d: [0, w / a.height] }); } }
+  gambar(sc, cam, { kabut, n, terang, jauh, awan = 0, arah, waktu = 0, udara = [60, .0045, .28], langit = 0 }) {
+    this.ukuran(); const ao = opt.ao > 0, z = { dep: this.a.depthTexture, near: cam.near, far: cam.far }, o = this.o1; this.r.setRenderTarget(this.a); this.r.render(sc, cam);
+    this.pass(this.copy, this.g1, { t: this.a.texture, cut: 1.35 }); this.lembut(this.g1, this.g2, 2, 1.2); this.pass(this.copy, this.f1, { t: this.g1.texture, cut: 0 }); this.lembut(this.f1, this.f2, 2, 1.3);
+    if (ao) { this.pass(this.occ, o, { ...z, px: [1 / o.width, 1 / o.height], tanf: Math.tan(cam.fov * Math.PI / 360), asp: cam.aspect }); this.pass(this.occb, this.o2, { t: o.texture, d: [1 / o.width, 0] }); this.pass(this.occb, o, { t: this.o2.texture, d: [0, 1 / o.height] }); }
+    M4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).invert(); this.pass(this.mix, this.z, { ...z, a: this.a.texture, glow: this.g1.texture, glow2: this.f1.texture, occ: o.texture, kabut, nn: n, ao: +ao, terang, ivp: M4, jauh, awan, waktu, udara: U3.set(...udara), langit, mata: cam.position, ...(arah && { arah }) }); this.pass(this.tepi, null, { t: this.z.texture, px: opt.halus ? [1 / this.z.width, 1 / this.z.height] : [0, 0] });
+  }
+}
+const M4 = new T.Matrix4(), U3 = new T.Vector3(), max1 = v => Math.max(1, Math.round(v));

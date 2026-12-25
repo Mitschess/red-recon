@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Red Recon</title><link rel="icon" href="/ikon.png"><link rel="stylesheet" href="/style.css"><script type="importmap">{"imports":{"three":"/three.module.js"}}</script></head>
+<body style="background:#000">
+<canvas id="dunia"></canvas>
+<main id="layarMenu" class="layar" hidden>
+  <section class="isi">
+    <h1 class="logo" aria-label="Red Recon"><svg viewBox="0 0 660 338" aria-hidden="true"><defs><mask id="lg"><rect width="660" height="338" fill="#fff"/><path d="M-20 98L700 60M-20 262L700 236" stroke="#000" stroke-width="5"/><path d="M40 18l30 5M210 130l44-6M300 44l24 9M88 316l36-8M470 196l26 8M560 300l40-10M30 214l22 3" stroke="#000" stroke-width="2.500" opacity=".7"/></mask><linearGradient id="lm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5a45"/><stop offset="1" stop-color="#c3231a"/></linearGradient><linearGradient id="lp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbfaf2"/><stop offset="1" stop-color="#b9beb4"/></linearGradient></defs><g mask="url(#lg)" font-family="Bahnschrift,'DIN Alternate','Arial Narrow',sans-serif" font-weight="700" font-size="205"><text x="0" y="152" textLength="318" lengthAdjust="spacingAndGlyphs" fill="url(#lm)">RED</text><text x="0" y="326" textLength="318" lengthAdjust="spacingAndGlyphs" fill="url(#lp)">REC</text><text x="506" y="326" textLength="112" lengthAdjust="spacingAndGlyphs" fill="url(#lp)">N</text></g><g transform="translate(411 253)"><path class="logoSapu" d="M0 0L0-58A58 58 0 0 1 50.200-29Z" fill="#ff4a37"/><circle r="64" fill="none" stroke="url(#lp)" stroke-width="20"/><path d="M0-88V-44M0 88V44M-88 0H-44M88 0H44" stroke="#e5372a" stroke-width="7"/><circle r="6" fill="#ff5a45"/></g></svg></h1>
+    <div id="kotakSambung" class="kotak" hidden><h2 id="sambungJudul"></h2>
+      <label class="nama">Commander name<input id="nama" placeholder="Commander" maxlength="14" autocomplete="off" spellcheck="false"></label>
+      <div id="kodeKotak"><form id="fKode"><input id="kode" maxlength="5" placeholder="CODE" autocomplete="off" spellcheck="false" aria-label="Room code"><button class="utama">Join</button></form><p id="kodeInfo" class="info"></p></div>
+      <div id="lanKotak"><h3>Rooms on this network</h3><div id="lanDaftar"></div><p id="lanInfo"></p></div></div>
+    <div id="kotakOpsi" class="kotak" hidden></div>
+    <div id="kotakCara" class="kotak lebar" hidden><h2>How to play</h2><div class="cara2"><div><h3>Game flow</h3><ol><li>Select your mobile base and press D.</li><li>Build a power plant, barracks, refinery, then a war factory.</li><li>Mining trucks find the orange minerals on their own. More refineries mean more money.</li><li>The radar station unlocks artillery, the airfield, and the research center.</li><li>Shipyards are built in water next to the shore.</li><li>Destroy every enemy building to win.</li></ol></div><div><h3>Mouse</h3><dl id="daftarMouse"></dl><h3>Navy</h3><p>Frigates hunt submarines. Destroyers shell the shore from afar and guard the sky. Submarines stay hidden until they fire or an enemy ship's sonar finds them.</p><h3>Strange technology</h3><p>Noctis takes over enemy units with the mind. A unit returns to its owner when its controller dies; jets, Noctis units, and units already controlled cannot be taken. Orvex units have a shield (the blue line above their health) that recovers after 5 seconds without a hit, and EMP shuts it down.</p></div></div></div>
+  </section>
+  <aside class="bilah"><div class="kaca bulat" id="kacaMenu"><canvas id="pamer" width="420" height="420"></canvas><i class="sapu"></i></div><p id="pamerNama"></p><nav id="nav"></nav></aside>
+  <div id="tanya" hidden><div class="papanT" role="alertdialog" aria-labelledby="tanyaJudul"><canvas width="460" height="380"></canvas><b id="tanyaJudul">Exit Red Recon?</b><p>Return to Windows.</p><div class="baris"><button class="utama">Exit</button><button>Cancel</button></div></div></div>
+</main>
+<main id="layarLobi" class="layar" hidden>
+  <section class="isi penuh">
+    <header><h2 id="lobiJudul"></h2><p id="lobiKet"></p></header>
+    <div id="papanLobi"><table id="pemainLobi"></table>
+      <div class="lobi2"><div id="aturCentang"></div><div id="aturGeser"></div><div id="obrolLobi"><div id="isiObrolLobi"></div><form id="fObrolLobi"><input maxlength="160" placeholder="Tulis pesan" aria-label="Tulis pesan" autocomplete="off"></form></div></div>
+      <div id="arsenal"><div id="arsenalKet"></div><div id="arsenalIsi"></div></div></div>
+    <div id="papanPeta" hidden><div class="dftPeta"><h3>Jenis</h3><div id="jenisPeta"></div></div><div class="dftPeta besar"><h3>Peta</h3><div id="daftarPeta"></div></div><div id="ketPeta"></div></div>
+  </section>
+  <aside class="bilah"><div class="kaca bulat"><canvas id="kacaPeta" width="560" height="560"></canvas></div><div id="namaPeta"></div><div id="undangan"><button id="lobiKode"></button><div id="lobiNet"></div></div><p id="lobiInfo" class="info"></p><nav id="navLobi"></nav></aside>
+</main>
+<p id="status" hidden></p>
+<div id="muat" hidden><div class="kaca bulat"><canvas width="560" height="560"></canvas><i class="sapu"></i></div><b>Menyiapkan medan</b><span></span></div>
+<div id="panggung" hidden>
+  <canvas id="lapis"></canvas><div id="catatan"></div><div id="modus" hidden></div><div id="info" hidden></div><div id="obrolan"></div><form id="kirimObrol" hidden><input id="isiObrol" maxlength="160" autocomplete="off"></form><div id="jeda" hidden><b></b><span></span></div>
+  <div id="mundur"></div><div id="perintah"><div id="perintahIsi"></div><button id="perintahLipat"></button></div>
+  <aside id="panel"><div id="pelat"><span id="pelatBendera"></span><b id="pelatNama"></b><span id="jam">0:00</span></div><div id="kas"><i>$</i><canvas id="angkaUang" width="400" height="76" aria-hidden="true"></canvas><b class="sr">$<span id="uang">0</span></b></div>
+    <div id="radarKotak"><div id="lingkar"><canvas id="radar"></canvas><i class="sapu"></i><p id="radarMati">Radar mati<small>Butuh stasiun radar dan listrik cukup.</small></p></div><button id="diploBtn" class="knop" aria-label="Diplomasi"></button><button id="menuBtn" class="knop" aria-label="Opsi"></button><button id="alat-perbaiki" class="knop" aria-label="Perbaiki"></button><button id="alat-jual" class="knop" aria-label="Jual"></button></div>
+    <div id="listrik"></div><div id="tab"></div><div id="rak"></div><div id="daya"><span>Listrik <i id="dayaTeks">0</i></span><span id="ping"></span></div></aside>
+  <div id="ket" hidden></div>
+  <div id="menuEsc" hidden><div id="escIsi" class="tengah" hidden></div><aside class="bilah"><div class="kaca bulat"><canvas id="kacaEsc" width="560" height="560"></canvas></div><div id="escPeta"></div><nav id="navEsc"></nav></aside></div>
+  <div id="diplomasi" class="tengah" hidden><h2>Diplomasi</h2><table id="diploIsi"></table><div class="baris"><button id="diploTutup" class="utama">Kembali</button></div></div>
+  <div id="hasil" hidden><div class="pita"><div id="hasilLencana"></div><div class="judul"><h2 id="hasilJudul"></h2><p id="hasilKet"></p></div><div id="hasilPangkat"></div></div><div class="papan"><table id="hasilIsi"></table><div class="baris"><p id="hTunggu">Menunggu host kembali ke lobi.</p><button id="hKeluar">Keluar</button><button id="hLihat">Lihat medan</button><button id="hLobi" class="utama">Kembali ke lobi</button></div></div></div>
+</div>
+<div id="pesan" hidden></div>
+<script type="module" src="/pembuka.js"></script><script type="module" src="/main.js"></script>
+<div id="fps" hidden></div>
+</body></html>

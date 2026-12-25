@@ -1,0 +1,20 @@
+{
+ "umum": {
+  "online": "Command link established.", "building": "Building.", "complete": "Construction complete.", "options": "New construction options.", "training": "Training.", "ready": "Unit ready.", "funds": "Insufficient funds.", "hold": "On hold.", "cancelled": "Cancelled.",
+  "lowpower": "Low power.", "powerok": "Power restored.", "baseattack": "Our base is under attack.", "unitattack": "Our forces are under attack.", "mindlost": "Warning. Enemy mind control detected.", "mindgain": "Unit acquired.", "truckattack": "Mining truck under attack.", "allyattack": "Our ally is under attack.",
+  "unitlost": "Unit lost.", "buildinglost": "Building lost.", "captured": "Building captured.", "stolen": "Our building has been captured.", "sold": "Building sold.", "repairing": "Repairing.", "cannot": "Cannot deploy here.", "promoted": "Unit promoted.", "airfull": "Airfield is full.",
+  "superbuilt": "Superweapon facility online.", "superready": "Superweapon ready.", "superwarning": "Warning. Superweapon launch detected.", "superallied": "Superweapon launched.", "enemysuper": "Warning. Enemy superweapon facility detected.", "satready": "Satellite scan ready.", "dropready": "Airborne troops ready.", "reinforce": "Reinforcements have arrived.", "emp": "Systems disabled.",
+  "money": "Funds received.", "crate": "Supplies recovered.", "beacon": "Beacon placed.", "target": "Select target.", "defeated": "Player defeated.", "victory": "Mission accomplished. Victory is ours.", "loss": "All bases destroyed. We have been defeated.", "paused": "Operation paused.", "resumed": "Operation resumed."
+ },
+ "inf": { "pilih": ["Ready.", "Yes, sir.", "Awaiting orders.", "Squad here."], "gerak": ["Moving out.", "On our way.", "Copy that.", "Double time!"], "serang": ["Open fire!", "Engaging.", "Take them down!"] },
+ "tek": { "pilih": ["Engineer here.", "Tools ready."], "gerak": ["On it.", "Moving in."], "serang": ["I'll take it over.", "Give me a minute."] },
+ "sf": { "pilih": ["Special forces, standing by.", "In the shadows."], "gerak": ["Going dark.", "They won't see us."], "serang": ["Target marked.", "Silent and quick."] },
+ "tank": { "pilih": ["Armor ready.", "Crew standing by.", "Engine hot."], "gerak": ["Rolling out.", "Driver, advance.", "Tracks moving."], "serang": ["Target in sight.", "Gunner, fire!", "Loading. Firing!"] },
+ "art": { "pilih": ["Battery ready.", "Guns standing by."], "gerak": ["Repositioning.", "Battery on the move."], "serang": ["Fire mission received.", "Rounds away."] },
+ "truk": { "pilih": ["Mining truck here.", "Hauler ready."], "gerak": ["Heading over.", "Driving."], "serang": ["Back to the ore.", "Digging."] },
+ "udara": { "pilih": ["Pilot ready.", "In the cockpit."], "gerak": ["Changing course.", "Wheels up.", "Roger that."], "serang": ["Weapons hot.", "Missile away.", "Locked on."] },
+ "drone": { "pilih": ["Uplink active.", "Operator here."], "gerak": ["New waypoint set.", "Redirecting."], "serang": ["Designating target.", "Strike authorized."] },
+ "kapal": { "pilih": ["Captain on the bridge.", "Ship standing by."], "gerak": ["Course laid in.", "All ahead, full.", "Aye aye."], "serang": ["Battle stations!", "All guns, fire!"] },
+ "selam": { "pilih": ["Sonar is clear.", "Running silent."], "gerak": ["Diving.", "Steady as she goes."], "serang": ["Torpedoes loaded.", "Tubes open. Fire!"] },
+ "mcv": { "pilih": ["Mobile base ready."], "gerak": ["Moving the base."], "serang": ["We are not armed."] }
+}
