@@ -4,13 +4,12 @@ Game strategi waktu nyata (RTS) modern dengan kontrol seperti Yuri's Revenge. 19
 
 ## Menjalankan
 
-Unduh dari halaman **Releases** di repo ini. Windows 10 atau 11, 64-bit.
+Unduh installernya dari halaman [Releases](https://github.com/Mitschess/red-recon/releases/latest). Windows 10 atau 11, 64-bit.
 
-- **`Pasang Red Recon.exe`**: installer. Memasang game untuk akun Windows ini tanpa izin admin, membuat pintasan di menu Start dan desktop, dan bisa dihapus dari Setelan Windows > Aplikasi.
-- **`Red Recon.exe`**: tanpa dipasang, cukup satu berkas ini. Salin ke PC teman, klik dua kali, langsung main. Tidak perlu memasang Node.js.
+- **`Red-Recon-Setup-1.0.0.exe`**: installer. Memasang game untuk akun Windows ini tanpa izin admin, membuat pintasan di menu Start dan desktop, dan bisa dihapus dari Setelan Windows > Aplikasi.
 - **`main.bat`**: menjalankan dari kode sumber. Butuh Node.js.
 
-Kedua berkas belum bertanda tangan digital, jadi Windows SmartScreen bisa memberi peringatan saat pertama dibuka di PC lain.
+Installernya belum bertanda tangan digital, jadi Windows SmartScreen bisa memberi peringatan saat pertama dibuka di PC lain.
 
 Game terbuka layar penuh dengan intro logo. Klik atau tekan tombol apa saja untuk melewatinya. **F11** atau **Options > Graphics > Display mode** mengganti layar penuh dan jendela. Intro bisa dimatikan di **Options > Gameplay**.
 
