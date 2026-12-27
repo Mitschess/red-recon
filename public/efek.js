@@ -1,5 +1,5 @@
 // Ledakan, asap, kilat laras, peluru, jejak rudal, bekas hangus, dan serpihan.
-import * as T from 'three'; import { derau, YAIR } from './medan.js'; import { SENJATA } from './data.js'; import { opt } from './setelan.js'; import { aneh, W_ANEH } from './efekAneh.js'; import { bencana, TIBA } from './bencana.js';
+import * as T from 'three'; import { derau, YAIR } from './medan.js'; import { SENJATA } from './data.js'; import { opt } from './setelan.js'; import { aman } from './galat.js'; import { aneh, W_ANEH } from './efekAneh.js'; import { bencana, TIBA } from './bencana.js';
 const { random: R, sin, cos, min, max, hypot, PI } = Math, A = (a, b) => a + R() * (b - a), N = 5000;
 export class Efek {
   constructor(sc, medan, view) {
@@ -55,7 +55,7 @@ export class Efek {
   }
   langkah(dt) {
     this.t += dt; const { iP, iC, iS } = this.a, h = this.hidup; let n = 0;
-    for (const e of this.antre) if ((e.t -= dt) <= 0) e.f(); this.antre = this.antre.filter(e => e.t > 0);
+    for (const e of this.antre) if ((e.t -= dt) <= 0) aman('efek', e.f); this.antre = this.antre.filter(e => e.t > 0);
     // peluru
     let m = 0; this.rudal.length = 0; this.drone = []; this.benda = []; for (const q of this.pel) { q.u += dt; const k = min(1, q.u / q.l), b = q.sas(), pos = f => [q.a[0] + (b[0] - q.a[0]) * f, q.a[1] + (b[1] - q.a[1]) * f + q.lengkung * 4 * f * (1 - f), q.a[2] + (b[2] - q.a[2]) * f], c = pos(k), d = pos(max(0, k - .02));
       if (q.aneh) this.pelAneh(q, c, d); else if (q.w === 'torpedo') { for (let i = 0; i < 2; i++) this.p({ x: c[0] + A(-.06, .06), y: YAIR + .02, z: c[2] + A(-.06, .06), l: A(.8, 1.8), s0: .1, s1: .34, c0: [.85, .95, 1], a: .42 }); }

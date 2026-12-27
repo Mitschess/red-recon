@@ -14,7 +14,7 @@ export function dengarkan(daftar) {
 export function cariLan(kode = '*', lama = 900) {
   return new Promise(ok => {
     const s = dgram.createSocket('udp4'), hasil = new Map(); let usai = false; const tutup = () => { if (usai) return; usai = true; try { s.close(); } catch {} ok([...hasil.values()]); };
-    s.on('error', tutup); s.on('message', (b, dari) => { const r = baca(b)?.ada; if (!r || typeof r.kode !== 'string' || !/^[A-Z2-9]{5}$/.test(r.kode) || !Number.isInteger(r.port)) return; const k = r.kode; if (!hasil.has(k)) hasil.set(k, { kode: k, nama: String(r.nama || '').slice(0, 24), isi: +r.isi || 0, maks: +r.maks || 0, main: !!r.main, v: +r.v || 0, u: `http://${dari.address}:${r.port}` }); if (kode !== '*') setTimeout(tutup, 60); });
+    s.on('error', tutup); s.on('message', (b, dari) => { const r = baca(b)?.ada; if (!r || typeof r.kode !== 'string' || !/^[A-Z2-9]{5}$/.test(r.kode) || !Number.isInteger(r.port)) return; const k = r.kode; if (!hasil.has(k)) hasil.set(k, { kode: k, nama: String(r.nama || '').slice(0, 24), isi: +r.isi || 0, maks: +r.maks || 0, main: !!r.main, nonton: Number.isInteger(r.nonton) ? r.nonton : -1, v: +r.v || 0, u: `http://${dari.address}:${r.port}` }); if (kode !== '*') setTimeout(tutup, 60); });
     s.bind(0, () => { try { s.setBroadcast(true); } catch {} const p = tulis({ cari: kode }), ke = new Set(['127.0.0.1', '255.255.255.255', ...alamatLan().map(a => a.siaran)]), kirim = () => { if (!usai) for (const a of ke) s.send(p, PORT_LAN, a, () => {}); }; kirim(); setTimeout(kirim, 250); });
     setTimeout(tutup, lama);
   });

@@ -8,7 +8,7 @@ using System.Security.Cryptography; using System.Text; using System.Threading; u
 #else
 [assembly: AssemblyTitle("Red Recon Setup")]
 #endif
-[assembly: AssemblyProduct("Red Recon")] [assembly: AssemblyCompany("MITSCHESS")] [assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyProduct("Red Recon")] [assembly: AssemblyCompany("MITSCHESS")] [assembly: AssemblyVersion("1.2.1.0")]
 
 class Terbuka : Exception { public Terbuka() : base("Red Recon is still open. Close the game, then try again.") { } }
 
@@ -57,7 +57,7 @@ static class Kerja {
   public static void Hapus(bool semua, Action<int> maju) {
     string data = Data(); if (Terkunci(Game) || Jalan(data)) throw new Terbuka(); maju(10);
     foreach (var l in new[] { Desktop, Mulai }) if (Milikku(l)) File.Delete(l); maju(20);
-    if (Directory.Exists(data)) { if (semua) Directory.Delete(data, true); else foreach (var d in Directory.GetDirectories(data, "versi-*")) Directory.Delete(d, true); } maju(80);
+    if (Directory.Exists(data)) { if (semua) Directory.Delete(data, true); else foreach (var d in Directory.GetDirectories(data, "versi-*").Concat(Directory.GetDirectories(data, "mesin"))) Directory.Delete(d, true); } maju(80);
     if (File.Exists(Game)) File.Delete(Game);
     bool punyaku; using (var k = Registry.CurrentUser.OpenSubKey(KunciReg)) punyaku = k != null && string.Equals(k.GetValue("InstallLocation") as string, Folder, StringComparison.OrdinalIgnoreCase); if (punyaku) Registry.CurrentUser.DeleteSubKeyTree(KunciReg, false);
     // Program yang sedang berjalan tidak bisa dihapus, tetapi bisa dipindah. Sisanya dibersihkan Windows bersama folder sementara.

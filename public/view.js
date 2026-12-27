@@ -1,5 +1,5 @@
 // Panggung 3D: kamera, cahaya, dan penggambaran semua unit serta bangunan dengan instancing.
-import * as T from 'three'; import { model } from './model.js'; import { NEGARA, DAFTAR_NEGARA, WARNA } from './data.js'; import { Medan, RUPA, YAIR, derau } from './medan.js'; import { Post } from './post.js'; import { Efek } from './efek.js'; import { bendera } from './bendera.js'; import { opt } from './setelan.js'; import { tekstur } from './tekstur.js'; const NN = DAFTAR_NEGARA.length; /* nomor untuk yang tidak bernegara */
+import * as T from 'three'; import { model } from './model.js'; import { NEGARA, DAFTAR_NEGARA, WARNA } from './data.js'; import { Medan, RUPA, YAIR, derau, kilau } from './medan.js'; import { Post } from './post.js'; import { Efek } from './efek.js'; import { bendera } from './bendera.js'; import { opt } from './setelan.js'; import { tekstur } from './tekstur.js'; const NN = DAFTAR_NEGARA.length; /* nomor untuk yang tidak bernegara */
 const { sin, cos, min, max, abs, hypot, PI, exp } = Math, jepit = (v, a, b) => v < a ? a : v > b ? b : v, WR = WARNA.map(w => new T.Color(w[1])), NETRAL = new T.Color('#b9b2a0');
 export const beda = (a, b) => { let d = (a - b) % (2 * PI); return d > PI ? d - 2 * PI : d < -PI ? d + 2 * PI : d; };
 export function bahan() {
@@ -33,7 +33,10 @@ vec2 pelat(vec3 p, vec3 n, float bgn, float ada){ vec2 q = bidang(p, n), sk = bg
         #endif
         #if DETIL > 1
         { vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition), o1 = dFdx(vO), o2 = dFdy(vO); float h0 = pelat(vO, nO, bgn, adaP).x, hx = pelat(vO + o1, nO, bgn, adaP).x - h0, hy = pelat(vO + o2, nO, bgn, adaP).x - h0, kk = (bgn > .5 ? .0075 : .0042) * (1. - smoothstep(.02, .07, dekat)); vec3 R1 = cross(dy, normal), R2 = cross(normal, dx); float dt = dot(dx, R1); vec3 gr = sign(dt) * (hx * R1 + hy * R2) * kk; normal = normalize(abs(dt) * normal - gr + 1e-9); }
-        #endif`); };
+        #endif`).replace('#include <opaque_fragment>', `#if NUM_DIR_LIGHTS > 0
+        { float tp = pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 3.), atas = clamp(dot(normal, viewMatrix[1].xyz) * .6 + .5, 0., 1.); outgoingLight += (directionalLights[0].color * .055 + vec3(.05, .07, .1)) * tp * atas * uTepi * (bgn > .5 ? .35 : 1.); }   // cahaya tepi (fresnel rim)
+        #endif
+        #include <opaque_fragment>`).replace('#include <common>', '#include <common>\nuniform float uTepi;'); s.uniforms.uTepi = kilau.tepi; };
   return M;
 }
 class Kumpulan {
@@ -60,7 +63,7 @@ export class View {
   ukur() { const w = this.cv.clientWidth || innerWidth, h = this.cv.clientHeight || innerHeight, pr = min((devicePixelRatio || 1) * opt.skala, 3); this.lebar = w; this.tinggi = h; this.r.setPixelRatio(pr); this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); if (this.sinar) this.mutu(); }
   // Terapkan setelan grafik ke panggung yang sedang jalan.
   mutu() {
-    const L = this.sinar.shadow, s = min([1024, 2048, 4096, 8192][opt.bayang], this.r.capabilities.maxTextureSize); if (L.mapSize.x !== s) { L.mapSize.set(s, s); L.map?.dispose(); L.map = null; } L.radius = [1, 1.4, 1.8, 2.6][opt.bayang]; this.medan.mutu(opt.rumput, opt.detil); this.R = 0; if (this.M.defines.DETIL !== opt.detil) { this.M.defines.DETIL = opt.detil; this.M.needsUpdate = true; }
+    const L = this.sinar.shadow, s = min([1024, 2048, 4096, 8192][opt.bayang], this.r.capabilities.maxTextureSize); if (L.mapSize.x !== s) { L.mapSize.set(s, s); L.map?.dispose(); L.map = null; } L.radius = [1, 1.4, 1.8, 2.6][opt.bayang]; this.medan.mutu(opt.rumput, opt.detil); kilau.sss.value = kilau.tepi.value = opt.detil ? 1 : 0; this.R = 0; if (this.M.defines.DETIL !== opt.detil) { this.M.defines.DETIL = opt.detil; this.M.needsUpdate = true; }
     if (!opt.air && this.cermin) { this.cermin.dispose(); this.cermin = null; } if (this.medan.uAir) this.medan.uAir.kP.value = 0;
   }
   // Pantulan di air: panggung digambar sekali lagi dari kamera yang dicerminkan pada muka air. Hanya kalau ada air di layar.

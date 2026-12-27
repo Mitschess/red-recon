@@ -6,12 +6,12 @@ A modern real-time strategy game with classic sidebar controls. 19 G20 nations w
 
 Download the installer from the [Releases](https://github.com/Mitschess/red-recon/releases/latest) page. Windows 10 or 11, 64-bit.
 
-- **`Red-Recon-Setup-1.2.0.exe`**: the installer. It installs for your Windows account without admin rights, adds shortcuts, and can be removed from Windows Settings > Apps.
+- **`Red-Recon-Setup-1.2.1.exe`**: the installer. It installs for your Windows account without admin rights, adds shortcuts, and can be removed from Windows Settings > Apps.
 - **`main.bat`**: runs the game from source. Needs Node.js.
 
 The installer is not digitally signed yet, so Windows SmartScreen may warn you the first time on another PC.
 
-**F11** or **Options > Graphics > Display mode** switches between full screen and a window. The first time you play, Windows may ask about the firewall. Choose **Allow** for private networks, otherwise friends on the same Wi-Fi cannot join.
+**F11** or **Options > Graphics > Display mode** switches between full screen and a window. The first time you play, Windows may ask about the firewall for "Node.js JavaScript Runtime", which runs the match on your PC. Choose **Allow**, otherwise friends on the same Wi-Fi cannot join. Windows remembers it, also after updates.
 
 Every player needs the same version of the game.
 
@@ -27,6 +27,7 @@ Every player needs the same version of the game.
 1. Host: **Network** (same Wi-Fi) or **Internet**, then **Create room**. You get a 5-letter code. **Survival** opens a room right away.
 2. Friends: open the same menu, pick the room from the list or type the code.
 3. The host picks the map. The map decides how many players fit, so choose a bigger one before more friends join.
+4. To only watch, choose **Watch** instead of **Join**, also while a match is running, or **Watch only** inside the room. Spectators (up to 8) take no seat, see the whole map, and cannot give orders. The host can turn them off in the room settings.
 
 | Players | Maps |
 | --- | --- |

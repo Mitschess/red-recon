@@ -2,7 +2,7 @@
 // Ditulis untuk C# 5 supaya bisa dirakit dengan csc.exe bawaan Windows (lihat buat-exe.mjs).
 using System; using System.Diagnostics; using System.Drawing; using System.IO; using System.IO.Compression; using System.Linq; using System.Net; using System.Net.Sockets;
 using System.Reflection; using System.Runtime.CompilerServices; using System.Runtime.InteropServices; using System.Security.Cryptography; using System.Text; using System.Threading; using System.Threading.Tasks; using System.Windows.Forms;
-[assembly: AssemblyTitle("Red Recon")] [assembly: AssemblyProduct("Red Recon")] [assembly: AssemblyDescription("Modern war strategy with LAN and room codes")] [assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyTitle("Red Recon")] [assembly: AssemblyProduct("Red Recon")] [assembly: AssemblyDescription("Modern war strategy with LAN and room codes")] [assembly: AssemblyVersion("1.2.1.0")]
 
 static class Peluncur {
   public const string Judul = "Red Recon"; public static readonly Color Gelap = Color.FromArgb(20, 23, 26), Merah = Color.FromArgb(229, 55, 42);
@@ -19,7 +19,7 @@ static class Peluncur {
       Process node = null;
       try {
         var b = new byte[16]; using (var g = RandomNumberGenerator.Create()) g.GetBytes(b); string kunci = BitConverter.ToString(b).Replace("-", "").ToLowerInvariant();
-        int port = 34567; bool pertama = !File.Exists(Path.Combine(Isi, "siap.txt"));
+        int port = 34567; bool pertama = !File.Exists(Path.Combine(Isi, "siap.txt")) || !File.Exists(Node());
         using (var m = new Muat(pertama ? "Preparing the game. Only needed once." : "Opening the game.", maju => {
           if (pertama) Bongkar(n => maju(n * 7 / 10)); maju(75);
           for (; ; port++) { port = Port(port); node = Nyalakan(port, kunci); if (node != null) break; } maju(100);
@@ -33,6 +33,8 @@ static class Peluncur {
   static string Sidik(string s) { using (var h = SHA256.Create()) return BitConverter.ToString(h.ComputeHash(Encoding.UTF8.GetBytes(s)), 0, 6).Replace("-", ""); }
   public static void Catat(string s) { lock (log) { try { Directory.CreateDirectory(Data); var f = Path.Combine(Data, "catatan.txt"); if (log.Length == 0) { if (File.Exists(f)) File.Copy(f, Path.Combine(Data, "catatan-lama.txt"), true); File.WriteAllText(f, ""); } log.Append('.'); File.AppendAllText(f, DateTime.Now.ToString("HH:mm:ss ") + s + "\r\n"); } catch { } } }
 
+  static string Mesin() { return Path.Combine(Data, "mesin", "node.exe"); }
+  static string Node() { var f = Path.Combine(Isi, "node.exe"); return File.Exists(f) ? f : Mesin(); }
   static void Bongkar(Action<int> maju) {
     Directory.CreateDirectory(Isi); string akar = Path.GetFullPath(Isi) + Path.DirectorySeparatorChar;
     using (var z = new ZipArchive(A.GetManifestResourceStream("paket"), ZipArchiveMode.Read)) {
@@ -44,14 +46,17 @@ static class Peluncur {
         File.SetLastWriteTime(f, e.LastWriteTime.DateTime);
       }
     }
+    // Windows Firewall mengingat izin per lokasi berkas, jadi node.exe ditaruh di tempat yang sama untuk semua versi: izinnya cukup diminta sekali.
+    try { Directory.CreateDirectory(Path.GetDirectoryName(Mesin())); if (File.Exists(Mesin())) File.Delete(Mesin()); File.Move(Path.Combine(Isi, "node.exe"), Mesin()); } catch (Exception e) { Catat("node.exe tetap di folder versi: " + e.Message); }
     File.WriteAllText(Path.Combine(Isi, "siap.txt"), "ok");
     foreach (var d in Directory.GetDirectories(Data, "versi-*")) if (!string.Equals(d, Isi, StringComparison.OrdinalIgnoreCase)) try { Directory.Delete(d, true); } catch { }   // versi lama aplikasi ini
   }
   // Port tetap supaya setelan (disimpan per alamat) selalu ketemu lagi; bergeser hanya kalau dipakai program lain. 34599 dipakai untuk mencari room di LAN.
-  static int Port(int p) { for (; p < 34598; p++) { var t = new TcpListener(IPAddress.Any, p); try { t.ExclusiveAddressUse = true; t.Start(); return p; } catch (SocketException) { } finally { t.Stop(); } } throw new Exception("No free port is available."); }
+  // Dicek tanpa membuka port ke jaringan, supaya Windows Firewall tidak bertanya soal peluncur ini.
+  static int Port(int p) { var pakai = System.Net.NetworkInformation.IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners(); for (; p < 34598; p++) { if (pakai.Any(q => q.Port == p)) continue; var t = new TcpListener(IPAddress.Loopback, p); try { t.ExclusiveAddressUse = true; t.Start(); return p; } catch (SocketException) { } finally { t.Stop(); } } throw new Exception("No free port is available."); }
 
   static Process Nyalakan(int port, string kunci) {
-    var i = new ProcessStartInfo(Path.Combine(Isi, "node.exe"), "server.js") { WorkingDirectory = Isi, UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
+    var i = new ProcessStartInfo(Node(), "server.js") { WorkingDirectory = Isi, UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
     i.EnvironmentVariables["PORT"] = port.ToString(); i.EnvironmentVariables["HOST"] = Environment.GetEnvironmentVariable("RECON_HOST") ?? "0.0.0.0"; i.EnvironmentVariables["NO_OPEN"] = "1"; i.EnvironmentVariables["SIMPAN"] = Path.Combine(Data, "simpan"); i.EnvironmentVariables["KUNCI"] = kunci; i.EnvironmentVariables["CLOUDFLARED"] = Path.Combine(Isi, "cloudflared.exe"); i.EnvironmentVariables.Remove("NODE_OPTIONS"); if (File.Exists(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "cheat.txt"))) i.EnvironmentVariables["KAS"] = "1"; else i.EnvironmentVariables.Remove("KAS");
     var siap = new ManualResetEventSlim(); var p = new Process { StartInfo = i, EnableRaisingEvents = true };
     p.OutputDataReceived += (s, e) => { if (e.Data == null) return; Catat(e.Data); if (e.Data == "SIAP") siap.Set(); }; bool sibuk = false; p.ErrorDataReceived += (s, e) => { if (e.Data == null) return; Catat(e.Data); if (e.Data.Contains("is in use")) sibuk = true; }; p.Exited += (s, e) => { p.WaitForExit(); siap.Set(); };
