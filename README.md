@@ -6,7 +6,7 @@ A modern real-time strategy game with classic sidebar controls. 19 G20 nations w
 
 Download the installer from the [Releases](https://github.com/Mitschess/red-recon/releases/latest) page. Windows 10 or 11, 64-bit.
 
-- **`Red-Recon-Setup-1.2.1.exe`**: the installer. It installs for your Windows account without admin rights, adds shortcuts, and can be removed from Windows Settings > Apps.
+- **`Red-Recon-Setup-1.3.0.exe`**: the installer. It installs for your Windows account without admin rights, adds shortcuts, and can be removed from Windows Settings > Apps.
 - **`main.bat`**: runs the game from source. Needs Node.js.
 
 The installer is not digitally signed yet, so Windows SmartScreen may warn you the first time on another PC.
@@ -61,7 +61,7 @@ All of them can be changed in **Options > Keyboard**.
 | --- | --- |
 | Q, W, E, R, I | Buildings, defenses, infantry, vehicles and ships, research |
 | K, L | Repair, sell |
-| D | Deploy or pack up the base, dig in infantry, unload |
+| D | Deploy or pack up the base, dig in infantry, unload. Shift + D: a transport unloads once it arrives |
 | S, X, F | Stop, scatter, follow |
 | G | Guard. With the cursor on a friend, protect that friend |
 | A | Attack move |
@@ -80,6 +80,7 @@ All of them can be changed in **Options > Keyboard**.
 - **Air base**: jets take off and land on the runway, except vertical take-off types. **Airfield extensions** that touch the base add parking spots.
 - **Walls, gates, and mines**: drag to place a line. Gates open only for your team.
 - **Garrison**: infantry can enter bunkers and city buildings and fire from inside.
+- **Field hospital**: heals infantry within 5 tiles.
 - **Research center**: sells upgrades, and lets you pick one of three doctrines for the rest of the match.
 
 | Doctrine | Effect |
@@ -88,11 +89,36 @@ All of them can be changed in **Options > Keyboard**.
 | Fortress | Buildings take 28% less damage. Defenses hit 25% harder and reach farther. Construction is 20% faster. |
 | Air Supremacy | Aircraft are faster, tougher, and hit 15% harder. Jets rearm almost twice as fast and are built 25% faster. |
 
+## Defenses
+
+| Defense | Good against |
+| --- | --- |
+| Machine gun turret, Battle bunker | Infantry |
+| Anti-tank tower, Minefield | Vehicles |
+| Artillery battery | Ground targets far away that something of yours can see. Cannot fire up close. |
+| Air defense battery | Aircraft |
+| Point defense | Missiles, rockets, and shells. Shoots down one per second, aimed at anything within 6 tiles. |
+| Coastal battery | Ships and submarines. Has to stand near water. |
+
+## Transports
+
+Select units, then click the transport. It comes to them, and **D** unloads.
+
+| Transport | Space |
+| --- | --- |
+| Infantry fighting vehicle, Amphibious vehicle | 4 infantry |
+| Assault tank | 5 infantry, who fire out of it while it drives |
+| Troop carrier | 8 infantry |
+| Transport helicopter | 10 spaces: a tank takes 8, a troop carrier 6, a light vehicle 4, infantry 1. Lands to load and unload, and can be hit by tanks while it is on the ground. |
+| Landing ship | 32 spaces: 4 tanks, 8 light vehicles, or 32 infantry. Loads and unloads at the shore. |
+
+When a ground transport is destroyed, the infantry inside get out. A helicopter or ship that goes down takes everyone with it.
+
 ## The battlefield
 
 - **Territory points**: keep units next to a city hall or radio station to capture it. City halls pay money, radio stations reveal their surroundings and speed up support powers. Engineers capture oil derricks.
 - **Weather and night** reduce how far everyone sees. Explored ground stays visible, unless the host turns on **Fog returns**.
-- **Trees** fall to explosions and gunfire and open new paths. **Bridges** can collapse, and engineers rebuild them.
+- **Trees** fall to explosions and gunfire and open new paths. **Bridges** can be damaged and collapse. Repair them with an engineer, an MCV, or the repair tool (**K**, then click the bridge) while something of yours is nearby. A collapsed bridge costs $500.
 - Transports carry troops, aircraft carriers carry jets, and idle units attack enemies that come close.
 
 ## Generals

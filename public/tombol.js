@@ -7,7 +7,7 @@ export const AKSI = [
   ['KeyI', 'Panel', 'Research tab', 'Shows upgrades and doctrines.'],
   ['KeyK', 'Panel', 'Repair', 'Choose a building to repair.'],
   ['KeyL', 'Panel', 'Sell', 'Choose a building to sell.'],
-  ['KeyD', 'Control', 'Deploy, dig in, or unload', 'Deploys the mobile base, makes infantry dig in behind sandbags, or unloads infantry from a building or transport.'],
+  ['KeyD', 'Control', 'Deploy, dig in, or unload', 'Deploys the mobile base, makes infantry dig in behind sandbags, or unloads a building or transport. With Shift, a transport unloads once it arrives.'],
   ['KeyS', 'Control', 'Stop', 'Stops the selected units.'],
   ['KeyG', 'Control', 'Guard', 'Units guard their position. With the cursor on a friendly unit or building, they escort and protect it.'],
   ['KeyX', 'Control', 'Scatter', 'Units spread out so one blast cannot hit them all.'],

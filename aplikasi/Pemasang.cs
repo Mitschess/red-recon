@@ -8,7 +8,7 @@ using System.Security.Cryptography; using System.Text; using System.Threading; u
 #else
 [assembly: AssemblyTitle("Red Recon Setup")]
 #endif
-[assembly: AssemblyProduct("Red Recon")] [assembly: AssemblyCompany("MITSCHESS")] [assembly: AssemblyVersion("1.2.1.0")]
+[assembly: AssemblyProduct("Red Recon")] [assembly: AssemblyCompany("MITSCHESS")] [assembly: AssemblyVersion("1.3.0.0")]
 
 class Terbuka : Exception { public Terbuka() : base("Red Recon is still open. Close the game, then try again.") { } }
 

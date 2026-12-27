@@ -45,16 +45,68 @@ export const Sistem = {
   // ---------- jembatan ----------
   rusakJembatan(x, z, r, dmg) {
     const kena = new Set(); for (let b = floor(z - r); b <= floor(z + r); b++) for (let a = floor(x - r); a <= floor(x + r); a++) { const k = this.jbtDi.get(b * this.n + a); if (k !== undefined && hypot(a + .5 - x, b + .5 - z) <= r + .6) kena.add(k); }
-    for (const k of kena) { const j = this.jembatan[k]; if (j.rusak) continue; j.hp -= dmg; if (j.hp <= 0) this.ubahJembatan(k, true); }
+    for (const k of kena) { const j = this.jembatan[k]; if (j.rusak) continue; j.hp -= dmg; if (j.hp <= 0) this.ubahJembatan(k, true); else this.kabarJembatan(k); }
   },
+  // Sisa kekuatan jembatan dan kemajuan perbaikannya, dikirim tiap berubah seperduabelas bagian. l: sisa perbaikan 0 sampai 1, 0 kalau tidak sedang diperbaiki.
+  kabarJembatan(k) { const j = this.jembatan[k], h = Math.ceil(j.hp / j.maks * 12), l = j.kerja ? max(1, Math.ceil(j.kerja.sisa / j.kerja.lama * 12)) : 0; if (j.kh === h && j.kl === l) return; j.kh = h; j.kl = l; this.lapor(-1, { j: 'jbthp', n: k, h: j.rusak ? 0 : h, k: l }); },
   ubahJembatan(k, rusak) {
-    const j = this.jembatan[k]; j.rusak = rusak; j.hp = j.maks; for (const i of j.sel) this.darat[i] = rusak ? 0 : 1; this.versi++; this.lapor(-1, { j: 'jembatan', n: k, r: rusak ? 1 : 0, x: j.x, z: j.z }); if (!rusak) return;
+    const j = this.jembatan[k]; j.rusak = rusak; j.hp = j.maks; j.kerja = null; j.kh = 12; j.kl = 0; for (const i of j.sel) this.darat[i] = rusak ? 0 : 1; this.versi++; this.lapor(-1, { j: 'jembatan', n: k, r: rusak ? 1 : 0, x: j.x, z: j.z }); if (!rusak) return;
     const di = new Set(j.sel); for (const e of [...this.e.values()]) if (e.u && !e.S.udara && !e.S.laut && !e.S.amfibi && di.has(this.sel(e.x, e.z))) this.hancur(e, null);
   },
   perbaikiJembatan(e, p, dt) {
-    const j = this.jembatan[p.n]; if (!j || !j.rusak) return this.berikut(e); let d = 1e9; for (const i of j.sel) d = min(d, hypot(i % this.n + .5 - e.x, (i / this.n | 0) + .5 - e.z));
+    const j = this.jembatan[p.n]; if (!j || !this.perluPerbaikan(p.n)) return this.berikut(e); let d = 1e9; for (const i of j.sel) d = min(d, hypot(i % this.n + .5 - e.x, (i / this.n | 0) + .5 - e.z));
     if (d > 1.9) { if (!p.di) { let b = null, bn = 1e9; const m = this.medan(this.sel(e.x, e.z), this.Lx(e)).d; for (const i of j.sel) for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) { const q = i + c * this.n + a; if (m[q] < bn) { bn = m[q]; b = q; } } if (!b || bn === 65535) return this.berikut(e); p.di = [b % this.n + .5, (b / this.n | 0) + .5]; } this.menuju(e, ...p.di, dt); return; }
-    const o = this.p[e.o]; if (!p.kerja) { if (o.uang < 500) { this.lapor(e.o, { j: 'dana' }); return this.berikut(e); } o.uang -= 500; p.kerja = 5; } p.kerja -= dt; e.gali = this.t; if (p.kerja <= 0) { this.ubahJembatan(p.n, false); this.berikut(e); }
+    if (!this.mulaiPerbaikan(e.o, p.n)) return this.berikut(e); e.gali = this.t; if (this.majuPerbaikan(p.n, dt)) this.berikut(e);
+  },
+  perluPerbaikan(n) { const j = this.jembatan[n]; return !!j && (j.rusak || j.hp < j.maks); },
+  // Dibayar sekali di awal dan dikerjakan bersama: makin banyak insinyur makin cepat.
+  mulaiPerbaikan(o, n) {
+    const j = this.jembatan[n], p = this.p[o]; if (j.kerja) return true; const luka = j.rusak ? 1 : 1 - j.hp / j.maks, b = j.rusak ? 500 : max(50, round(luka * 300)); if (p.uang < b) { this.lapor(o, { j: 'dana' }); return false; }
+    p.uang -= b; j.kerja = { o, lama: 1 + 4 * luka, sisa: 1 + 4 * luka, alat: 0 }; this.kabarJembatan(n); return true;
+  },
+  majuPerbaikan(n, dt) { const j = this.jembatan[n]; j.kerja.sisa -= dt; if (j.kerja.sisa <= 0) { this.ubahJembatan(n, false); return true; } this.kabarJembatan(n); return false; },
+  // Alat perbaikan: tanpa insinyur, setengah kecepatan, asal ada unit darat atau bangunan sendiri di dekatnya.
+  alatJembatan(o, n) {
+    const j = this.jembatan[n]; if (!this.perluPerbaikan(n)) return; let dekat = false; for (const e of this.e.values()) if (e.o === o && !e.S.udara && !e.S.laut && e.t !== 'ranjau' && hypot(e.x - j.x, e.z - j.z) < 14) { dekat = true; break; }
+    if (!dekat) { this.lapor(o, { j: 'jbtjauh', x: j.x, z: j.z }); return; } if (this.mulaiPerbaikan(o, n)) j.kerja.alat = 1;
+  },
+  langkahJembatan(dt) { for (let n = 0; n < this.jembatan.length; n++) if (this.jembatan[n].kerja?.alat) this.majuPerbaikan(n, dt * .5); },
+
+  // ---------- heli angkut dan kapal pendarat ----------
+  // Petak mendarat yang lapang di dekat (x, z) dan tidak dipakai heli angkut lain.
+  tempatDarat(e, x, z, R = 16) {
+    const lain = [...this.e.values()].filter(q => q !== e && q.S.bawa && q.S.udara && (!q.terbang || (q.p.k === 'darat' || q.p.k === 'turun') && q.p.x !== undefined)).map(q => q.terbang ? q.p : q), n = this.n, sepi = (X, Z) => !lain.some(q => hypot(q.x - X - .5, q.z - Z - .5) < 1.9);
+    const c = this.petakKosong(x, z, R, (X, Z) => { if (!sepi(X, Z)) return false; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (!this.lewat((Z + j) * n + X + i)) return false; return true; }) || this.petakKosong(x, z, R, sepi); return c && [c[0] + .5, c[1] + .5];
+  },
+  // Angkutan mendatangi calon penumpangnya: heli mendarat di dekat mereka, kapal merapat ke pantai terdekat.
+  jemput(s, l) {
+    const x = l.reduce((a, e) => a + e.x, 0) / l.length, z = l.reduce((a, e) => a + e.z, 0) / l.length, d = hypot(s.x - x, s.z - z); s.jemputT = this.t + 5;
+    if (s.S.laut) { if (d > 5) this.perintahGerak([s], x, z); return; } if (!s.terbang && d < 7) { s.q = []; s.p = { k: 'darat', x: s.x, z: s.z }; return; }
+    const c = this.tempatDarat(s, x, z); if (!c) { this.lapor(s.o, { j: 'takturun', x, z }); return; } s.q = []; s.p = { k: 'darat', x: c[0], z: c[1] };
+  },
+  naik(e, s, dt) {
+    const d = hypot(s.x - e.x, s.z - e.z), diam = s.p.k === 'diam';
+    if (s.terbang) { if (diam && !(s.jemputT > this.t)) this.jemput(s, [e]); const q = s.p.k === 'darat' ? s.p : s; if (hypot(q.x - e.x, q.z - e.z) > 2) this.menuju(e, q.x, q.z, dt); return; }
+    if (d < (s.S.laut ? 3.9 : 1.6)) { if (s.sentuh > this.t || s.naikT > this.t) return; s.naikT = this.t + .12; this.huni(e, s); return; }
+    if (!s.S.laut || e.S.amfibi) return this.menuju(e, s.x, s.z, dt);
+    // Tepi pantai yang terdekat dari kapal, dihitung sekali untuk semua penumpang selama kapalnya tidak pindah.
+    if (!s.tepi || hypot(s.tepi[2] - s.x, s.tepi[3] - s.z) > 1 || s.tepi[4] !== this.versi) { const m = this.medan(this.sel(e.x, e.z), this.Lx(e)).d, c = this.petakKosong(s.x, s.z, 9, (X, Z) => m[Z * this.n + X] < 65535); s.tepi = [c ? c[0] + .5 : 0, c ? c[1] + .5 : 0, s.x, s.z, this.versi]; }
+    if (s.tepi[0] && hypot(s.tepi[0] - s.x, s.tepi[1] - s.z) < 3.7) this.menuju(e, s.tepi[0], s.tepi[1], dt); else if (diam && !(s.jemputT > this.t)) this.jemput(s, [e]); if (!e.jln) e.macet += dt;
+  },
+  // Turun ke (p.x, p.z), lalu menunggu sampai semua yang dipanggil sudah naik.
+  mendarat(e, p, dt) {
+    if (e.terbang) { if (hypot(p.x - e.x, p.z - e.z) > .15) this.maju(e, p.x, p.z, dt); else { e.terbang = false; e.sentuh = this.t + .9; p.batas = this.t + 60; } return; }
+    if (this.t < max(e.sentuh || 0, p.tunggu || 0)) return; if (this.t < (p.batas ??= this.t + 60)) for (const u of this.e.values()) if (u.u && u.o === e.o && u.p.k === 'huni' && u.p.id === e.id) { p.tunggu = this.t + .6; return; } this.berikut(e);
+  },
+  turunkan(e, p, dt) {
+    if (!e.huni?.length) { if (e.S.udara && !e.terbang && this.t < e.sentuh) return; return this.berikut(e); } const gagal = () => { this.lapor(e.o, { j: 'takturun', x: e.x, z: e.z }); this.berikut(e); };
+    if (e.S.udara) { if (p.x === undefined) { const c = this.tempatDarat(e, e.x, e.z); if (!c) return gagal(); [p.x, p.z] = c; } if (e.terbang) { if (hypot(p.x - e.x, p.z - e.z) > .15) this.maju(e, p.x, p.z, dt); else { e.terbang = false; e.sentuh = this.t + .9; } return; } if (this.t < e.sentuh) return; this.usir(e); if (e.huni.length) this.berikut(e); e.sentuh = this.t + .7; return; }
+    if (e.S.laut) {
+      const bisa = () => !!this.petakKosong(e.x, e.z + 1, 4, null, e.huni[0].S.L);
+      if (p.x === undefined) { if (bisa()) { this.usir(e); return this.berikut(e); } const m = this.medan(this.sel(e.x, e.z), this.Lx(e)).d, n = this.n, c = this.petakKosong(e.x, e.z, 60, (X, Z) => m[Z * n + X] < 65535 && !!this.petakKosong(X, Z, 3, null, 0), 1); if (!c) return gagal(); p.x = c[0] + .5; p.z = c[1] + .5; p.n = 1; }
+      if (!this.sampai(e, p, dt)) return;
+    }
+    this.usir(e); this.berikut(e);
   },
 
   // ---------- ranjau ----------
