@@ -1,7 +1,7 @@
 // Voice chat. Suara mikrofon dipadatkan jadi paket 40 ms, lewat komputer host, lalu diteruskan ke semua pemain atau ke tim saja.
 // Alamat IP pemain tidak dibuka ke pemain lain, dan tidak ada yang direkam.
 import { bunyi } from './bunyi.js'; import { opt, simpan } from './setelan.js'; import { tombol } from './tombol.js'; import { awal, padatkan, buka } from './adpcm.js'; import { WARNA } from './data.js';
-export const TANDA = 86; const SEMUA = 1, TIM = 2, NAMA = { [SEMUA]: 'semua', [TIM]: 'tim' };
+export const TANDA = 86; const SEMUA = 1, TIM = 2, NAMA = { [SEMUA]: 'everyone', [TIM]: 'team' };
 let H = { biner() {}, lapor() {}, orang: () => [], main: () => false }, dalam = false, mik = null, nyala = null, tekan = 0, kunci = 0, diam = false, arah = 0, level = 0, buntut = 0, gerbang = 0, akhirArah = SEMUA, tunda = [], paket = null, sandi = awal();
 const setelan = new Map(), dengar = new Map();      // id pemain -> { v, bisu }, dan id pemain -> jalur suaranya
 const terus = () => opt.mikMode !== 'tahan', ambang = () => 10 ** (-(20 + opt.peka * 40) / 20), kawan = () => { const l = H.orang(), a = l.find(q => q.aku); return l.filter(q => !q.aku && q.ada && (!H.main() || q.tim === a?.tim)); };
@@ -20,7 +20,7 @@ export function nyalakan() {
       s = await minta(); if (opt.mikNama) { const d = (await alat()).find(q => q.label === opt.mikNama); if (d && s.getAudioTracks()[0].getSettings().deviceId !== d.deviceId) { hentikan(s); s = await minta(d.deviceId).catch(() => minta()); } }
       const { ac } = bunyi.jalur(); await (ac.rrMik ||= ac.audioWorklet.addModule('/mik.js')); if (nyala !== p) { hentikan(s); return false; }      // keluar dari room selagi menunggu izin
       const src = ac.createMediaStreamSource(s), f = ac.createBiquadFilter(), w = new AudioWorkletNode(ac, 'mik', { numberOfOutputs: 0, channelCount: 1, channelCountMode: 'explicit' }); f.type = 'lowpass'; f.frequency.value = 7000; src.connect(f).connect(w); w.port.onmessage = e => olah(e.data);
-      const m = mik = { s, src, f, w }; s.getAudioTracks()[0].onended = () => { if (mik === m) { matikan(); H.lapor('Mikrofon terlepas.'); } }; return true;
+      const m = mik = { s, src, f, w }; s.getAudioTracks()[0].onended = () => { if (mik === m) { matikan(); H.lapor('The microphone was disconnected.'); } }; return true;
     } catch (e) { if (s) hentikan(s); console.warn('Mikrofon:', e.name, e.message); H.lapor(SEBAB[e.name] || 'The microphone could not be opened.'); return false; }
   })();
   nyala = p; p.finally(() => { if (nyala === p) nyala = null; gambar(); }); gambar(); return p;
@@ -42,8 +42,8 @@ function olah({ r, p }) {
 // ---------- tombol bicara ----------
 export async function bicara(a) {
   if (!dalam) return; if (!a) { tekan = 0; return gambar(); }
-  if (!mik) { const lama = !!nyala; if (await nyalakan() && !lama) H.lapor(terus() ? 'Mikrofon menyala. Temanmu bisa mendengarmu.' : `Mikrofon siap. Tahan ${tombol.label('KeyV')} untuk bicara ke semua, ${tombol.label('KeyC')} ke tim saja.`); return; }
-  if (terus()) { diam = !diam; return gambar(); } if (a === TIM && !kawan().length) return H.lapor('Belum ada teman satu tim. Tahan ' + tombol.label('KeyV') + ' untuk bicara ke semua.'); tekan = a; gambar();
+  if (!mik) { const lama = !!nyala; if (await nyalakan() && !lama) H.lapor(terus() ? 'Microphone on. Your friends can hear you.' : `Microphone ready. Hold ${tombol.label('KeyV')} to talk to everyone, ${tombol.label('KeyC')} for your team only.`); return; }
+  if (terus()) { diam = !diam; return gambar(); } if (a === TIM && !kawan().length) return H.lapor('You have no teammates yet. Hold ' + tombol.label('KeyV') + ' to talk to everyone.'); tekan = a; gambar();
 }
 const ARAH = { KeyV: SEMUA, KeyC: TIM }; let ditahan = '';
 addEventListener('keydown', e => { if (!dalam || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.matches?.('input:not([type=checkbox],[type=range]), textarea, select')) return; const a = ARAH[tombol.terjemah(e.code)]; if (a) { e.preventDefault(); ditahan = e.code; bicara(a); } });
@@ -66,11 +66,11 @@ const el = (t, c = '', isi = '') => { const e = document.createElement(t); if (c
 const MIK = mati => `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" fill="none"/>${mati ? '<path d="M4 3.5 20 20.5" class="coret" fill="none"/>' : ''}</svg>`;
 let dulu = '';
 export function gambar() {
-  if (!dalam) return; const hidup = mik && !(terus() && diam), V = tombol.label('KeyV'), C = tombol.label('KeyC'), teks = !mik ? nyala ? 'Menunggu izin' : 'Nyalakan mikrofon' : arah ? `Bicara ke ${H.main() ? NAMA[arah] : 'semua'}` : terus() ? diam ? 'Mikrofon mati' : 'Mikrofon menyala' : H.main() ? `${V} semua, ${C} tim` : `Tahan ${V}`;
-  const o = []; if (arah) o.push(['Kamu', H.orang().find(q => q.aku), arah === TIM]); for (const [id, T] of dengar) if (T.omong) { const q = H.orang().find(z => z.id === id); if (q) o.push([q.nama, q, T.tim]); }
+  if (!dalam) return; const hidup = mik && !(terus() && diam), V = tombol.label('KeyV'), C = tombol.label('KeyC'), teks = !mik ? nyala ? 'Waiting for permission' : 'Turn on microphone' : arah ? `Talking to ${H.main() ? NAMA[arah] : 'everyone'}` : terus() ? diam ? 'Microphone off' : 'Microphone on' : H.main() ? `${V} everyone, ${C} team` : `Hold ${V}`;
+  const o = []; if (arah) o.push(['You', H.orang().find(q => q.aku), arah === TIM]); for (const [id, T] of dengar) if (T.omong) { const q = H.orang().find(z => z.id === id); if (q) o.push([q.nama, q, T.tim]); }
   const kini = JSON.stringify([teks, !!hidup, arah, kunci, o.map(([n, q, t]) => [n, q?.warna, t])]); if (kini === dulu) return; dulu = kini;
-  bmik.className = arah ? 'bicara' : hidup ? 'siap' : ''; bmik.innerHTML = MIK(!hidup); bmik.append(el('span', '', teks)); bmik.title = !mik ? 'Nyalakan mikrofon untuk bicara dengan pemain lain' : terus() ? 'Klik untuk mematikan atau menyalakan mikrofon' : 'Tahan untuk bicara ke semua. Klik sekali untuk terus bicara, klik lagi untuk berhenti.';
-  daftar.replaceChildren(...o.map(([n, q, t]) => { const e = el('span'), g = el('i'); g.innerHTML = '<u></u><u></u><u></u>'; e.append(g, (t && H.main() ? '[tim] ' : '') + n); e.style.setProperty('--w', WARNA[q?.warna]?.[1] || '#fff'); return e; }));
+  bmik.className = arah ? 'bicara' : hidup ? 'siap' : ''; bmik.innerHTML = MIK(!hidup); bmik.append(el('span', '', teks)); bmik.title = !mik ? 'Turn on the microphone to talk with other players' : terus() ? 'Click to mute or unmute' : 'Hold to talk to everyone. Click once to keep talking, click again to stop.';
+  daftar.replaceChildren(...o.map(([n, q, t]) => { const e = el('span'), g = el('i'); g.innerHTML = '<u></u><u></u><u></u>'; e.append(g, (t && H.main() ? '[team] ' : '') + n); e.style.setProperty('--w', WARNA[q?.warna]?.[1] || '#fff'); return e; }));
 }
 let mulai = 0, awalnya = false; bmik.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); bmik.setPointerCapture(e.pointerId); mulai = performance.now(); awalnya = !!mik; if (!kunci || !mik) bicara(SEMUA); });
 const angkat = () => { if (!mulai) return; const cepat = performance.now() - mulai < 280, k = kunci; mulai = 0; bicara(0); if (awalnya && !terus()) kunci = cepat && !k ? SEMUA : 0; gambar(); }; bmik.addEventListener('pointerup', angkat); bmik.addEventListener('pointercancel', angkat);

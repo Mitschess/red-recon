@@ -1,7 +1,7 @@
 // Pembuat peta. Peta simetris terhadap putaran 90 derajat, jadi semua posisi awal sama adilnya.
 export const TANAH = 0, JALAN = 1, BATU = 2, AIR = 3, HUTAN = 4, JEMBATAN = 5; // jembatan: tank lewat di atas, kapal lewat di bawah
-export const TEMA = { gurun: 'Gurun', tropis: 'Hutan tropis', salju: 'Padang salju', stepa: 'Stepa' };
-export const UKURAN = { kecil: [96, 'Kecil'], sedang: [128, 'Sedang'], besar: [160, 'Besar'] };
+export const TEMA = { gurun: 'Desert', tropis: 'Jungle', salju: 'Snowfield', stepa: 'Steppe' };
+export const UKURAN = { kecil: [96, 'Small'], sedang: [128, 'Medium'], besar: [160, 'Large'], raksasa: [200, 'Huge'], kolosal: [240, 'Colossal'] }, MAKS_PETA = [2, 4, 8, 12, 14];
 export const acak = b => () => { b |= 0; b = b + 0x6D2B79F5 | 0; let t = Math.imul(b ^ b >>> 15, 1 | b); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
 function derau(benih) {
@@ -26,29 +26,37 @@ const BENTUK = {
 };
 // Peta pilihan. maks: jumlah tempat awal.
 export const PETA = {
-  selat2: { nama: 'Selat Karang', maks: 2, tema: 'tropis', ukuran: 'kecil', benih: 41, bentuk: 'selat', laut: true, ket: 'Empat pulau dipisah selat. Jembatan jadi rebutan, dan kapal bisa menembak dari tengah.' },
-  danau2: { nama: 'Danau Beku', maks: 2, tema: 'salju', ukuran: 'sedang', benih: 12, bentuk: 'danau', laut: false, ket: 'Danau besar di tengah dengan satu pulau kaya mineral.' },
-  baja2: { nama: 'Padang Baja', maks: 2, tema: 'stepa', ukuran: 'kecil', benih: 7, bentuk: 'terbuka', laut: false, ket: 'Tanah lapang tanpa penghalang. Cocok untuk perang tank cepat.' },
-  ngarai2: { nama: 'Ngarai Merah', maks: 2, tema: 'gurun', ukuran: 'kecil', benih: 23, bentuk: 'ngarai', laut: false, ket: 'Dinding batu melingkar. Jalan sempit mudah dijaga.' },
-  penjuru4: { nama: 'Empat Penjuru', maks: 4, tema: 'stepa', ukuran: 'sedang', benih: 18, bentuk: 'selat', laut: true, ket: 'Tiap markas punya pulau sendiri yang terhubung jembatan.' },
-  pusaran4: { nama: 'Pusaran Arus', maks: 4, tema: 'tropis', ukuran: 'sedang', benih: 55, bentuk: 'pusaran', laut: true, ket: 'Empat teluk melengkung masuk sampai dekat pusat peta.' },
-  cincin4: { nama: 'Cincin Api', maks: 4, tema: 'tropis', ukuran: 'sedang', benih: 31, bentuk: 'cincin', laut: true, ket: 'Pulau pusat dikelilingi air. Siapa memegangnya, memegang mineral.' },
-  benteng4: { nama: 'Benteng Gurun', maks: 4, tema: 'gurun', ukuran: 'sedang', benih: 9, bentuk: 'benteng', laut: false, ket: 'Tiap markas dilindungi tebing. Serangan lewat celah jalan atau udara.' },
-  rempah4: { nama: 'Kepulauan Rempah', maks: 4, tema: 'tropis', ukuran: 'sedang', benih: 64, bentuk: 'gugus', laut: true, ket: 'Banyak pulau dan jembatan. Armada sangat menentukan.' },
-  salju4: { nama: 'Lembah Salju', maks: 4, tema: 'salju', ukuran: 'sedang', benih: 27, bentuk: 'benteng', laut: true, ket: 'Lembah tertutup tebing dengan pantai di belakang markas.' },
-  dunia8: { nama: 'Perang Dunia', maks: 8, tema: 'stepa', ukuran: 'besar', benih: 3, bentuk: 'benua', laut: true, ket: 'Satu benua besar dikelilingi laut untuk delapan negara.' },
-  tengah8: { nama: 'Laut Tengah', maks: 8, tema: 'tropis', ukuran: 'besar', benih: 14, bentuk: 'danau', laut: false, ket: 'Delapan negara mengelilingi satu laut yang sama.' },
-  raya8: { nama: 'Gurun Raya', maks: 8, tema: 'gurun', ukuran: 'besar', benih: 36, bentuk: 'terbuka', laut: false, ket: 'Gurun luas tanpa penghalang, hanya darat dan udara.' },
-  kutub8: { nama: 'Kutub Utara', maks: 8, tema: 'salju', ukuran: 'besar', benih: 72, bentuk: 'benua', laut: true, ket: 'Gunung es, danau beku, dan laut di sekelilingnya.' },
+  selat2: { nama: 'Coral Strait', maks: 2, tema: 'tropis', ukuran: 'kecil', benih: 41, bentuk: 'selat', laut: true, ket: 'Four islands split by a strait. The bridges are contested, and ships can fire from the middle.' },
+  danau2: { nama: 'Frozen Lake', maks: 2, tema: 'salju', ukuran: 'sedang', benih: 12, bentuk: 'danau', laut: false, ket: 'A big lake in the middle with one ore-rich island.' },
+  baja2: { nama: 'Steel Plains', maks: 2, tema: 'stepa', ukuran: 'kecil', benih: 7, bentuk: 'terbuka', laut: false, ket: 'Open ground with nothing in the way. Made for fast tank battles.' },
+  ngarai2: { nama: 'Red Canyon', maks: 2, tema: 'gurun', ukuran: 'kecil', benih: 23, bentuk: 'ngarai', laut: false, ket: 'Curved rock walls. Narrow roads that are easy to hold.' },
+  penjuru4: { nama: 'Four Corners', maks: 4, tema: 'stepa', ukuran: 'sedang', benih: 18, bentuk: 'selat', laut: true, ket: 'Every base has its own island, linked by bridges.' },
+  pusaran4: { nama: 'Maelstrom', maks: 4, tema: 'tropis', ukuran: 'sedang', benih: 55, bentuk: 'pusaran', laut: true, ket: 'Four curved bays reach almost to the center of the map.' },
+  cincin4: { nama: 'Ring of Fire', maks: 4, tema: 'tropis', ukuran: 'sedang', benih: 31, bentuk: 'cincin', laut: true, ket: 'A central island surrounded by water. Whoever holds it holds the ore.' },
+  benteng4: { nama: 'Desert Fortress', maks: 4, tema: 'gurun', ukuran: 'sedang', benih: 9, bentuk: 'benteng', laut: false, ket: 'Cliffs protect every base. Attack through the road gaps or by air.' },
+  rempah4: { nama: 'Spice Islands', maks: 4, tema: 'tropis', ukuran: 'sedang', benih: 64, bentuk: 'gugus', laut: true, ket: 'Many islands and bridges. Fleets decide the battle.' },
+  salju4: { nama: 'Snow Valley', maks: 4, tema: 'salju', ukuran: 'sedang', benih: 27, bentuk: 'benteng', laut: true, ket: 'A valley closed in by cliffs, with a coast behind every base.' },
+  dunia8: { nama: 'World War', maks: 8, tema: 'stepa', ukuran: 'besar', benih: 3, bentuk: 'benua', laut: true, ket: 'One large continent surrounded by sea, for eight nations.' },
+  tengah8: { nama: 'Middle Sea', maks: 8, tema: 'tropis', ukuran: 'besar', benih: 14, bentuk: 'danau', laut: false, ket: 'Eight nations around the same sea.' },
+  raya8: { nama: 'Great Desert', maks: 8, tema: 'gurun', ukuran: 'besar', benih: 36, bentuk: 'terbuka', laut: false, ket: 'A wide desert with nothing in the way. Land and air only.' },
+  kutub8: { nama: 'North Pole', maks: 8, tema: 'salju', ukuran: 'besar', benih: 72, bentuk: 'benua', laut: true, ket: 'Ice mountains, frozen lakes, and sea all around.' },
+  arktik12: { nama: 'Arctic Circle', maks: 12, tema: 'salju', ukuran: 'raksasa', benih: 5, bentuk: 'cincin', laut: true, ket: 'Twelve bases around a frozen ring of water. The central island is rich and exposed.' },
+  sutra12: { nama: 'Silk Road', maks: 12, tema: 'gurun', ukuran: 'raksasa', benih: 88, bentuk: 'terbuka', laut: false, ket: 'Twelve nations on one endless desert. Cities and oil along the roads.' },
+  dunia14: { nama: 'Total War', maks: 14, tema: 'stepa', ukuran: 'kolosal', benih: 21, bentuk: 'benua', laut: true, ket: 'The largest continent. Fourteen nations, a sea on every side.' },
+  samudra14: { nama: 'Shattered Ocean', maks: 14, tema: 'tropis', ukuran: 'kolosal', benih: 47, bentuk: 'gugus', laut: true, ket: 'Hundreds of islands and bridges for fourteen nations. Carriers rule here.' },
+  adidaya14: { nama: 'Superpowers', maks: 14, tema: 'salju', ukuran: 'kolosal', benih: 63, bentuk: 'danau', laut: true, ket: 'Fourteen bases between an outer ocean and a huge inner sea.' },
 };
 // Peta yang sedang dipilih di lobi.
 export const maksPeta = a => PETA[a.peta]?.maks || a.maks, rakitPeta = a => { const q = PETA[a.peta] || a; return buatPeta({ tema: q.tema, ukuran: q.ukuran, benih: q.benih, pemain: q.maks, laut: q.laut, bentuk: q.bentuk }); };
 
 export function buatPeta({ tema = 'gurun', ukuran = 'sedang', benih = 1, pemain = 2, laut = true, bentuk = 'benua' }) {
+  if (pemain > 12) ukuran = 'kolosal'; else if (pemain > 8 && UKURAN[ukuran][0] < 200) ukuran = 'raksasa';
   const bt = BENTUK[bentuk] || BENTUK.benua, isi = bt.isi, n = UKURAN[ukuran][0], N2 = n * n, r = { ...RESEP[tema], ...bt.resep }, jenis = new Uint8Array(N2), tinggi = new Uint8Array(N2), mineral = new Uint8Array(N2), rnd = acak(benih), f = derau(benih), f2 = derau(benih + 77);
   const putar = (x, z, k) => { for (; k--;) [x, z] = [n - 1 - z, x]; return [x, z]; }, simetri = (g, x, z, s) => { let a = 0; for (let k = 0; k < 4; k++) { const [p, q] = putar(x, z, k); a += g(p / s, q / s); } return a / 4; };
-  const pantai = laut ? Math.round(n * .085) : 0, p = Math.round(n * (laut ? .19 : .15)), t = n >> 1, sudut = [], tepi = []; for (let k = 0; k < 4; k++) { sudut.push(putar(p, p, k)); tepi.push(putar(t, Math.round(n * (laut ? .185 : .11)), k)); }
-  const mulai = pemain <= 2 ? [sudut[0], sudut[2]] : pemain <= 4 ? sudut : [...sudut, ...tepi].slice(0, 8), semua = pemain <= 4 ? sudut : [...sudut, ...tepi];
+  const pantai = laut ? Math.round(n * .085) : 0, ramai = pemain > 8, p = ramai ? pantai + (laut ? 18 : 24) : Math.round(n * (laut ? .19 : .15)), t = n >> 1, sudut = [], tepi = []; for (let k = 0; k < 4; k++) { sudut.push(putar(p, p, k)); tepi.push(putar(t, Math.round(n * (laut ? .185 : .11)), k)); }
+  // Lebih dari delapan pemain: markas berjajar di sepanjang keempat sisi, 3 atau 4 per sisi. dasar: satu wakil tiap kelompok yang berputar 90 derajat.
+  const sisi = pemain > 12 ? 4 : 3, jajar = Array.from({ length: sisi }, (_, i) => [Math.round(p + i / sisi * (n - 1 - 2 * p)), p]), dasar = ramai ? jajar : pemain <= 4 ? [sudut[0]] : [sudut[0], tepi[0]], semua = ramai ? [0, 1, 2, 3].flatMap(k => jajar.map(([a, b]) => putar(a, b, k))) : pemain <= 4 ? sudut : [...sudut, ...tepi];
+  const mulai = pemain <= 2 ? [sudut[0], sudut[2]] : ramai && pemain > 12 ? semua.filter((_, i) => i !== 2 && i !== 10) : semua;
   // Rata-rata empat derau menumpuk di sekitar 0,5. Direntangkan supaya gunung dan lembahnya jelas.
   const rentang = v => Math.min(1, Math.max(0, (v - .5) * 2.1 + .5));
   for (let z = 0; z < n; z++) for (let x = 0; x < n; x++) {
@@ -69,17 +77,26 @@ export function buatPeta({ tema = 'gurun', ukuran = 'sedang', benih = 1, pemain 
     const j = []; for (let i = akhir; i >= 0; i = dari[i]) j.push([i % n, i / n | 0]); return j;
   };
   const ukir = jalur => { for (const [x, z] of jalur) for (let k = 0; k < 4; k++) { const [a, b] = putar(x, z, k); for (let q = -1; q <= 1; q++) for (let w = -1; w <= 1; w++) { const X = a + w, Z = b + q; if (X < 2 || Z < 2 || X >= n - 2 || Z >= n - 2) continue; const i = Z * n + X; if (jenis[i] === AIR || jenis[i] === JEMBATAN) jenis[i] = JEMBATAN; else if (jenis[i] !== TANAH || !(w || q)) { jenis[i] = JALAN; tinggi[i] = 62; } } } };
-  const pusat = [t, t]; ukir(rute(sudut[0], pusat)); ukir(rute(sudut[0], sudut[1])); if (semua.length > 4) ukir(rute(tepi[0], pusat));
+  const pusat = [t, t]; ukir(rute(sudut[0], pusat)); ukir(rute(sudut[0], sudut[1])); if (ramai) for (let i = 1; i < sisi; i++) { ukir(rute(jajar[i], pusat)); } else if (semua.length > 4) ukir(rute(tepi[0], pusat));
   // Mineral: dua ladang per markas dan beberapa ladang rebutan di tengah.
   const ladang = (cx, cz, R, isi, dasar) => { for (let z = -R; z <= R; z++) for (let x = -R; x <= R; x++) for (let k = 0; k < 4; k++) { const X = Math.round(cx + x), Z = Math.round(cz + z), v = Math.hypot(x, z) + f2(X / 2, Z / 2) * 2 - 1; if (v > R) continue; const [a, b] = putar(X, Z, k), i = b * n + a; if (a < 3 || b < 3 || a >= n - 3 || b >= n - 3 || jenis[i] === JALAN || jenis[i] === JEMBATAN || jenis[i] === AIR && !dasar) continue; jenis[i] = TANAH; tinggi[i] = 60; mineral[i] = Math.max(mineral[i], Math.round(isi * (1.15 - v / R * .5))); } };
   const arah = (s, sudut2, jarak) => { const a = Math.atan2(t - s[1], t - s[0]) + sudut2; return [s[0] + Math.cos(a) * jarak, s[1] + Math.sin(a) * jarak]; };
-  for (const s of semua.length > 4 ? [sudut[0], tepi[0]] : [sudut[0]]) { const [a, b] = arah(s, .62, 12.5), [c, d] = arah(s, -.75, 15); ladang(a, b, 4, 16, 1); ladang(c, d, 3, 14, 1); }
+  for (const s of dasar) { const [a, b] = arah(s, .62, 12.5), [c, d] = arah(s, -.75, 15); ladang(a, b, 4, 16, 1); ladang(c, d, 3, 14, 1); }
   // Ladang tengah digeser ke darat terdekat kalau tempatnya kena air.
   const kering = (a, b) => { for (let R = 0; R < n * .2; R += 1.5) for (let q = 0; q < 12; q++) { const X = Math.round(a + Math.cos(q * .5236) * R), Z = Math.round(b + Math.sin(q * .5236) * R); let ok = X > 6 && Z > 6 && X < n - 6 && Z < n - 6; for (let i = -3; ok && i <= 3; i += 3) for (let j = -3; j <= 3; j += 3) if (jenis[(Z + i) * n + X + j] === AIR) ok = false; if (ok) return [X, Z]; } return [a, b]; };
-  ladang(...kering(...arah(sudut[0], .12, n * .33)), 4, 20); if (n > 110) ladang(...kering(...putar(t, Math.round(n * .3), 0)), 3.5, 18); if (bentuk === 'danau' || bentuk === 'cincin') ladang(t + n * .045, t + n * .045, 3, 22);
+  ladang(...kering(...arah(sudut[0], .12, n * .33)), 4, 20); if (n > 110) ladang(...kering(...putar(t, Math.round(n * .3), 0)), 3.5, 18); if (n > 170) for (const [a, q] of [[.2, .3], [.72, .24]]) ladang(...kering(...arah(sudut[0], a - .4, n * q)), 4, 22); if (bentuk === 'danau' || bentuk === 'cincin') ladang(t + n * .045, t + n * .045, 3, 22);
   // Ladang minyak netral, bebas dari jalan dan mineral.
   const minyak = [], coba = (x, z) => { for (let R = 0; R < 9; R++) for (let q = 0; q < 14; q++) { const a = rnd() * 6.283, X = Math.round(x + Math.cos(a) * R), Z = Math.round(z + Math.sin(a) * R); let ok = X > 4 && Z > 4 && X < n - 6 && Z < n - 6; for (let i = -1; ok && i < 3; i++) for (let j = -1; j < 3; j++) { const c = (Z + i) * n + X + j; if (jenis[c] === JALAN || jenis[c] === JEMBATAN || laut && jenis[c] === AIR || mineral[c]) ok = false; } if (!ok) continue; for (let k = 0; k < 4; k++) { let [a, b] = putar(X, Z, k), [c, d] = putar(X + 1, Z + 1, k); a = Math.min(a, c); b = Math.min(b, d); for (let i = -1; i < 3; i++) for (let j = -1; j < 3; j++) { jenis[(b + i) * n + a + j] = TANAH; tinggi[(b + i) * n + a + j] = 60; } minyak.push([a, b]); } return; } };
-  coba(...arah(sudut[0], -.15, n * .24)); if (n > 110) coba(...arah(sudut[0], .5, n * .36));
+  coba(...arah(sudut[0], -.15, n * .24)); if (n > 110) coba(...arah(sudut[0], .5, n * .36)); if (n > 170) { coba(...arah(sudut[0], -.6, n * .3)); coba(t, Math.round(n * .36)); }
+  // Kota kecil netral di pinggir jalan. Gedungnya bisa diisi infanteri. Tiap gedung disisakan satu petak jalan di sekelilingnya.
+  const sipil = [], rs = acak(benih + 991), penuh = new Uint8Array(N2); for (const [a, b] of minyak) for (let i = -1; i < 3; i++) for (let j = -1; j < 3; j++) penuh[(b + i) * n + a + j] = 1;
+  const pojok = (x, z, w, k) => { const [a, b] = putar(x, z, k), [c, d] = putar(x + w - 1, z + w - 1, k); return [Math.min(a, c), Math.min(b, d)]; };
+  const gedung = (t, w, x, z) => { const l = [0, 1, 2, 3].map(k => pojok(x, z, w, k)), pakai = new Set(); for (const [a, b] of l) { if (a < 5 || b < 5 || a + w > n - 5 || b + w > n - 5 || semua.some(s => Math.hypot(s[0] - a - w / 2, s[1] - b - w / 2) < 14)) return false; for (let i = -1; i <= w; i++) for (let j = -1; j <= w; j++) { const c = (b + i) * n + a + j, dl = i >= 0 && j >= 0 && i < w && j < w; if (mineral[c] || jenis[c] === AIR || jenis[c] === BATU || jenis[c] === JEMBATAN || dl && (penuh[c] || jenis[c] === JALAN || pakai.has(c))) return false; } for (let i = -1; i <= w; i++) for (let j = -1; j <= w; j++) pakai.add((b + i) * n + a + j); }
+    for (const [a, b] of l) { for (let i = -1; i <= w; i++) for (let j = -1; j <= w; j++) { const c = (b + i) * n + a + j; penuh[c] = 1; if (jenis[c] === HUTAN) jenis[c] = TANAH; tinggi[c] = 60; } sipil.push([t, a, b]); } return true; };
+  const tepiJalan = []; for (let z = 6; z < n - 6; z++) for (let x = 6; x < n - 6; x++) if (jenis[z * n + x] === JALAN) tepiJalan.push([x, z]);
+  // Titik wilayah: balai kota dan stasiun radio di pinggir jalan, jauh dari semua markas.
+  if (tepiJalan.length) for (const [t2, w, jauh] of n < 110 ? [['balai', 3, 24]] : n < 170 ? [['balai', 3, 26], ['stasiun', 2, 24]] : [['balai', 3, 30], ['stasiun', 2, 28], ['balai', 3, 30], ['stasiun', 2, 28]]) for (let ulang = 0, ok = 0; ulang < 1400 && !ok; ulang++) { const [px, pz] = tepiJalan[rs() * tepiJalan.length | 0], L = ulang > 500 ? n * .6 : 9, X = px + Math.round((rs() - .5) * L), Z = pz + Math.round((rs() - .5) * L); if (semua.some(s => Math.hypot(s[0] - X, s[1] - Z) < jauh * (1 - ulang / 620)) || sipil.some(q => /balai|stasiun/.test(q[0]) && Math.hypot(q[1] - X, q[2] - Z) < 14)) continue; ok = gedung(t2, w, X, Z) ? 1 : 0; }
+  for (let kota = 0; kota < (n < 110 ? 1 : n < 140 ? 2 : n < 170 ? 3 : 5) && tepiJalan.length; kota++) { let isiKota = 0; for (let ulang = 0; ulang < 60 && isiKota < 2; ulang++) { const [px, pz] = tepiJalan[rs() * tepiJalan.length | 0], rencana = [['kantor', 3], ['ruko', 2], ['apartemen', 3], ['ruko', 2]]; for (const [t, w] of kota % 2 ? rencana.reverse() : rencana) for (let i = 0; i < 26; i++) if (gedung(t, w, px + Math.round((rs() - .5) * 13), pz + Math.round((rs() - .5) * 13))) { isiKota++; break; } } }
   // Kantong tertutup diratakan dengan sekitarnya: petak yang tidak bisa dicapai dari markas ditutup batu.
   const sampai = new Uint8Array(N2), antre = [mulai[0][1] * n + mulai[0][0]]; sampai[antre[0]] = 1; while (antre.length) { const i = antre.pop(); for (const k of [i + 1, i - 1, i + n, i - n]) if (!sampai[k] && (jenis[k] <= JALAN || jenis[k] === JEMBATAN)) { sampai[k] = 1; antre.push(k); } }
   for (let i = 0; i < N2; i++) if (jenis[i] <= JALAN && !sampai[i]) { jenis[i] = tema === 'gurun' ? BATU : HUTAN; mineral[i] = 0; }
@@ -89,5 +106,14 @@ export function buatPeta({ tema = 'gurun', ukuran = 'sedang', benih = 1, pemain 
   const air = i => jenis[i] === AIR || jenis[i] === JEMBATAN, laut1 = new Uint8Array(N2), lihat = new Uint8Array(N2); let utama = [];
   for (let s = 0; s < N2; s++) if (air(s) && !lihat[s]) { const g = [s]; lihat[s] = 1; for (let q = 0; q < g.length; q++) { const i = g[q], x = i % n; for (const k of [x ? i - 1 : -1, x < n - 1 ? i + 1 : -1, i - n, i + n]) if (k >= 0 && k < N2 && !lihat[k] && air(k)) { lihat[k] = 1; g.push(k); } } if (g.length > utama.length) utama = g; }
   if (utama.length > n * 5) for (const i of utama) { const x = i % n, z = i / n | 0; if (x > 0 && z > 0 && x < n - 1 && z < n - 1 && air(i - 1) && air(i + 1) && air(i - n) && air(i + n)) laut1[i] = 1; }
-  return { n, tema, laut: laut1, jenis, tinggi, mineral, mulai, minyak, sampai: mulai.every(s => sampai[s[1] * n + s[0]]) };
+  return { n, tema, laut: laut1, jenis, tinggi, mineral, mulai, minyak, sipil, sampai: mulai.every(s => sampai[s[1] * n + s[0]]) };
+}
+
+// Ruas jembatan: petak jembatan yang bersambung di dalam kotak 12 petak. Runtuh dan dibangun lagi per ruas. Dihitung sama di server dan klien.
+export function ruasJembatan(jenis, n) {
+  const g = [], di = new Map(), K = i => (i % n / 12 | 0) + ((i / n | 0) / 12 | 0) * 64, tetangga = i => [i + 1, i - 1, i + n, i - n];
+  for (let s = 0; s < n * n; s++) { if (jenis[s] !== JEMBATAN || di.has(s)) continue; const sel = [s], k = K(s); di.set(s, g.length); for (let q = 0; q < sel.length; q++) for (const i of tetangga(sel[q])) if (jenis[i] === JEMBATAN && !di.has(i) && K(i) === k) { di.set(i, g.length); sel.push(i); } g.push(sel); }
+  // Potongan kecil di tepi kotak ikut ruas sebelahnya.
+  for (let k = 0; k < g.length; k++) { if (!g[k].length || g[k].length >= 9) continue; const m = g[k].flatMap(tetangga).map(i => di.get(i)).find(v => v !== undefined && v !== k); if (m === undefined) continue; for (const i of g[k]) { di.set(i, m); g[m].push(i); } g[k] = []; }
+  const l = [], no = new Map(); g.forEach((sel, k) => { if (!sel.length) return; no.set(k, l.length); const mx = sel.reduce((a, i) => a + i % n + .5, 0) / sel.length, mz = sel.reduce((a, i) => a + (i / n | 0) + .5, 0) / sel.length; let b = 0, bn = 1e9; for (const i of sel) { const d = Math.hypot(i % n + .5 - mx, (i / n | 0) + .5 - mz); if (d < bn) { bn = d; b = i; } } l.push({ sel, x: b % n + .5, z: (b / n | 0) + .5 }); }); for (const [i, k] of di) di.set(i, no.get(k)); return { l, di };
 }

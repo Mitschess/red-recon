@@ -2,7 +2,7 @@
 // Ditulis untuk C# 5 supaya bisa dirakit dengan csc.exe bawaan Windows (lihat buat-exe.mjs).
 using System; using System.Diagnostics; using System.Drawing; using System.IO; using System.IO.Compression; using System.Linq; using System.Net; using System.Net.Sockets;
 using System.Reflection; using System.Runtime.CompilerServices; using System.Runtime.InteropServices; using System.Security.Cryptography; using System.Text; using System.Threading; using System.Threading.Tasks; using System.Windows.Forms;
-[assembly: AssemblyTitle("Red Recon")] [assembly: AssemblyProduct("Red Recon")] [assembly: AssemblyDescription("Strategi perang modern dengan LAN dan kode room")] [assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyTitle("Red Recon")] [assembly: AssemblyProduct("Red Recon")] [assembly: AssemblyDescription("Modern war strategy with LAN and room codes")] [assembly: AssemblyVersion("1.2.0.0")]
 
 static class Peluncur {
   public const string Judul = "Red Recon"; public static readonly Color Gelap = Color.FromArgb(20, 23, 26), Merah = Color.FromArgb(229, 55, 42);
@@ -20,12 +20,12 @@ static class Peluncur {
       try {
         var b = new byte[16]; using (var g = RandomNumberGenerator.Create()) g.GetBytes(b); string kunci = BitConverter.ToString(b).Replace("-", "").ToLowerInvariant();
         int port = 34567; bool pertama = !File.Exists(Path.Combine(Isi, "siap.txt"));
-        using (var m = new Muat(pertama ? "Menyiapkan game. Hanya sekali di awal." : "Membuka game.", maju => {
+        using (var m = new Muat(pertama ? "Preparing the game. Only needed once." : "Opening the game.", maju => {
           if (pertama) Bongkar(n => maju(n * 7 / 10)); maju(75);
           for (; ; port++) { port = Port(port); node = Nyalakan(port, kunci); if (node != null) break; } maju(100);
         })) { m.ShowDialog(); if (m.Galat != null) throw m.Galat; if (node == null) return; }
         Tampilkan("http://127.0.0.1:" + port + "/", kunci);
-      } catch (Exception e) { Catat(e.ToString()); MessageBox.Show("Red Recon tidak bisa dibuka.\n\n" + e.Message + "\n\nCatatan lengkap: " + Path.Combine(Data, "catatan.txt"), Judul, MessageBoxButtons.OK, MessageBoxIcon.Error); }
+      } catch (Exception e) { Catat(e.ToString()); MessageBox.Show("Red Recon could not be opened.\n\n" + e.Message + "\n\nFull log: " + Path.Combine(Data, "catatan.txt"), Judul, MessageBoxButtons.OK, MessageBoxIcon.Error); }
       finally { try { if (node != null && !node.HasExited) node.Kill(); } catch { } }
     }
   }
@@ -48,16 +48,16 @@ static class Peluncur {
     foreach (var d in Directory.GetDirectories(Data, "versi-*")) if (!string.Equals(d, Isi, StringComparison.OrdinalIgnoreCase)) try { Directory.Delete(d, true); } catch { }   // versi lama aplikasi ini
   }
   // Port tetap supaya setelan (disimpan per alamat) selalu ketemu lagi; bergeser hanya kalau dipakai program lain. 34599 dipakai untuk mencari room di LAN.
-  static int Port(int p) { for (; p < 34598; p++) { var t = new TcpListener(IPAddress.Any, p); try { t.ExclusiveAddressUse = true; t.Start(); return p; } catch (SocketException) { } finally { t.Stop(); } } throw new Exception("Tidak ada port yang bebas."); }
+  static int Port(int p) { for (; p < 34598; p++) { var t = new TcpListener(IPAddress.Any, p); try { t.ExclusiveAddressUse = true; t.Start(); return p; } catch (SocketException) { } finally { t.Stop(); } } throw new Exception("No free port is available."); }
 
   static Process Nyalakan(int port, string kunci) {
     var i = new ProcessStartInfo(Path.Combine(Isi, "node.exe"), "server.js") { WorkingDirectory = Isi, UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
-    i.EnvironmentVariables["PORT"] = port.ToString(); i.EnvironmentVariables["HOST"] = Environment.GetEnvironmentVariable("RECON_HOST") ?? "0.0.0.0"; i.EnvironmentVariables["NO_OPEN"] = "1"; i.EnvironmentVariables["KUNCI"] = kunci; i.EnvironmentVariables["CLOUDFLARED"] = Path.Combine(Isi, "cloudflared.exe"); i.EnvironmentVariables.Remove("NODE_OPTIONS");
+    i.EnvironmentVariables["PORT"] = port.ToString(); i.EnvironmentVariables["HOST"] = Environment.GetEnvironmentVariable("RECON_HOST") ?? "0.0.0.0"; i.EnvironmentVariables["NO_OPEN"] = "1"; i.EnvironmentVariables["SIMPAN"] = Path.Combine(Data, "simpan"); i.EnvironmentVariables["KUNCI"] = kunci; i.EnvironmentVariables["CLOUDFLARED"] = Path.Combine(Isi, "cloudflared.exe"); i.EnvironmentVariables.Remove("NODE_OPTIONS"); if (File.Exists(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "cheat.txt"))) i.EnvironmentVariables["KAS"] = "1"; else i.EnvironmentVariables.Remove("KAS");
     var siap = new ManualResetEventSlim(); var p = new Process { StartInfo = i, EnableRaisingEvents = true };
-    p.OutputDataReceived += (s, e) => { if (e.Data == null) return; Catat(e.Data); if (e.Data == "SIAP") siap.Set(); }; bool sibuk = false; p.ErrorDataReceived += (s, e) => { if (e.Data == null) return; Catat(e.Data); if (e.Data.Contains("sedang dipakai")) sibuk = true; }; p.Exited += (s, e) => { p.WaitForExit(); siap.Set(); };
+    p.OutputDataReceived += (s, e) => { if (e.Data == null) return; Catat(e.Data); if (e.Data == "SIAP") siap.Set(); }; bool sibuk = false; p.ErrorDataReceived += (s, e) => { if (e.Data == null) return; Catat(e.Data); if (e.Data.Contains("is in use")) sibuk = true; }; p.Exited += (s, e) => { p.WaitForExit(); siap.Set(); };
     p.Start(); Win.IkatUmur(p.Handle); p.BeginOutputReadLine(); p.BeginErrorReadLine();
-    if (!siap.Wait(20000)) { p.Kill(); throw new Exception("Server game tidak mau menyala."); }
-    if (!p.HasExited) return p; if (sibuk) return null; throw new Exception("Server game langsung berhenti. Mungkin ditahan antivirus.");
+    if (!siap.Wait(20000)) { p.Kill(); throw new Exception("The game server did not start."); }
+    if (!p.HasExited) return p; if (sibuk) return null; throw new Exception("The game server stopped right away. An antivirus may be blocking it.");
   }
   static void Tampilkan(string url, string kunci) {
     bool ada; try { ada = Jendela.Ada(); } catch (Exception e) { Catat("WebView2: " + e.Message); ada = false; }
@@ -68,7 +68,7 @@ static class Peluncur {
       // Edge bisa tetap hidup di latar setelah jendelanya ditutup, jadi yang dipantau jendelanya.
       for (int hilang = 0, n = 0; hilang < 4 && n < 120 && !p.HasExited; n++) { Thread.Sleep(500); if (p.HasExited) break; p.Refresh(); if (p.MainWindowHandle != IntPtr.Zero) { n = 0; hilang = 0; terlihat = true; } else if (terlihat) hilang++; }
       try { if (!p.HasExited) p.Kill(); } catch { } return; }
-    Process.Start(url + "#k=" + kunci); MessageBox.Show("Game terbuka di browser. Klik OK kalau sudah selesai main.", Judul);
+    Process.Start(url + "#k=" + kunci); MessageBox.Show("The game is open in your browser. Click OK when you are done playing.", Judul);
   }
 }
 
@@ -95,9 +95,9 @@ class Jendela : Form {
   Jendela(string u, string k) {
     url = u; kunci = k; Text = Peluncur.Judul; BackColor = Color.Black; Icon = Peluncur.Ikon(); StartPosition = FormStartPosition.Manual; MinimumSize = new Size(640, 400); BacaLayar(); Layar(mode, Screen.FromPoint(Cursor.Position));
     w = new Microsoft.Web.WebView2.WinForms.WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.Black }; Controls.Add(w);
-    Load += async (s, e) => { try { await Mulai(); } catch (Exception x) { Peluncur.Catat(x.ToString()); MessageBox.Show(this, "Jendela game gagal dibuka.\n\n" + x.Message, Peluncur.Judul); Close(); } };
+    Load += async (s, e) => { try { await Mulai(); } catch (Exception x) { Peluncur.Catat(x.ToString()); MessageBox.Show(this, "The game window could not be opened.\n\n" + x.Message, Peluncur.Judul); Close(); } };
     // Host menutup game: teman-temannya dikabari dulu, supaya mereka tidak menunggu sinyal yang tidak akan balik.
-    FormClosing += async (s, e) => { if (pamit || e.CloseReason != CloseReason.UserClosing || teman <= 0) return; e.Cancel = true; if (MessageBox.Show(this, "Masih ada " + teman + " teman di room-mu. Kalau game ditutup, mereka ikut keluar.\n\nTutup sekarang?", Peluncur.Judul, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return; pamit = true; Hide(); try { await Task.WhenAny(w.ExecuteScriptAsync("window.reconTutup&&reconTutup()"), Task.Delay(500)); } catch { } await Task.Delay(800); Close(); };
+    FormClosing += async (s, e) => { if (pamit || e.CloseReason != CloseReason.UserClosing || teman <= 0) return; e.Cancel = true; if (MessageBox.Show(this, "There are still " + teman + " friends in your room. Closing the game disconnects them.\n\nClose now?", Peluncur.Judul, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return; pamit = true; Hide(); try { await Task.WhenAny(w.ExecuteScriptAsync("window.reconTutup&&reconTutup()"), Task.Delay(500)); } catch { } await Task.Delay(800); Close(); };
   }
   async Task Mulai() {
     // Panel dan tulisan digambar prosesor. Lewat kartu grafis, tiap jenis panel yang baru pertama muncul menghentikan gambar 0,3 sampai 0,8 detik.

@@ -1,16 +1,16 @@
-// Pemasang dan penghapus Red Recon. Satu sumber untuk dua program: tanpa HAPUS = "Pasang Red Recon.exe", dengan HAPUS = penghapusnya.
+// Pemasang dan penghapus Red Recon. Satu sumber untuk dua program: tanpa HAPUS = "Red Recon Setup.exe", dengan HAPUS = penghapusnya.
 // Dipasang untuk pengguna ini saja (tanpa hak admin). Ditulis untuk C# 5 supaya bisa dirakit dengan csc.exe bawaan Windows (lihat buat-installer.mjs).
 // Tanpa jendela: /senyap, ditambah /tanpadesktop (pasang), /semua (hapus termasuk setelan), /folder="..." (pasang di tempat lain).
 using System; using System.Diagnostics; using System.Drawing; using System.Drawing.Drawing2D; using System.Drawing.Text; using System.IO; using System.Linq; using System.Reflection;
 using System.Security.Cryptography; using System.Text; using System.Threading; using System.Windows.Forms; using Microsoft.Win32;
 #if HAPUS
-[assembly: AssemblyTitle("Hapus Red Recon")]
+[assembly: AssemblyTitle("Uninstall Red Recon")]
 #else
-[assembly: AssemblyTitle("Pasang Red Recon")]
+[assembly: AssemblyTitle("Red Recon Setup")]
 #endif
-[assembly: AssemblyProduct("Red Recon")] [assembly: AssemblyCompany("MITSCHESS")] [assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyProduct("Red Recon")] [assembly: AssemblyCompany("MITSCHESS")] [assembly: AssemblyVersion("1.2.0.0")]
 
-class Terbuka : Exception { public Terbuka() : base("Red Recon masih terbuka. Tutup dulu gamenya, lalu coba lagi.") { } }
+class Terbuka : Exception { public Terbuka() : base("Red Recon is still open. Close the game, then try again.") { } }
 
 static class Kerja {
   public const string Nama = "Red Recon", KunciReg = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\RedRecon";
@@ -23,7 +23,7 @@ static class Kerja {
     if (f == null) try { using (var k = Registry.CurrentUser.OpenSubKey(KunciReg)) { var l = k == null ? null : k.GetValue("InstallLocation") as string; if (!string.IsNullOrEmpty(l) && File.Exists(Path.Combine(l, Nama + ".exe"))) f = l; } } catch { }
     Folder = Path.GetFullPath(f ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", Nama));
 #endif
-    Game = Path.Combine(Folder, Nama + ".exe"); Penghapus = Path.Combine(Folder, "Hapus " + Nama + ".exe"); Sudah = File.Exists(Game);
+    Game = Path.Combine(Folder, Nama + ".exe"); Penghapus = Path.Combine(Folder, "Uninstall " + Nama + ".exe"); Sudah = File.Exists(Game);
   }
   static string Lnk(Environment.SpecialFolder f) { return Path.Combine(Environment.GetFolderPath(f), Nama + ".lnk"); }
   static string Desktop { get { return Lnk(Environment.SpecialFolder.DesktopDirectory); } }
@@ -31,18 +31,18 @@ static class Kerja {
   static string Tujuan(string lnk) { if (!File.Exists(lnk)) return null; try { dynamic s = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell")); return (string)s.CreateShortcut(lnk).TargetPath; } catch { return null; } }
   static bool Milikku(string lnk) { return string.Equals(Tujuan(lnk), Game, StringComparison.OrdinalIgnoreCase); }
   public static bool AdaDesktop { get { return Milikku(Desktop); } }
-  static void Pintasan(string lnk) { Directory.CreateDirectory(Path.GetDirectoryName(lnk)); dynamic s = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell")), l = s.CreateShortcut(lnk); l.TargetPath = Game; l.WorkingDirectory = Folder; l.Description = "Strategi perang modern, bisa main bersama lewat LAN dan kode room"; l.Save(); }
+  static void Pintasan(string lnk) { Directory.CreateDirectory(Path.GetDirectoryName(lnk)); dynamic s = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell")), l = s.CreateShortcut(lnk); l.TargetPath = Game; l.WorkingDirectory = Folder; l.Description = "Modern war strategy, play together over LAN and room codes"; l.Save(); }
   static bool Terkunci(string f) { if (!File.Exists(f)) return false; try { using (File.Open(f, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) return false; } catch (IOException) { return true; } }
   static void Tulis(string sumber, string tujuan, Action<int> maju) { using (var d = Isi(sumber)) using (var k = File.Create(tujuan)) { var b = new byte[1 << 20]; long n = 0; int m; while ((m = d.Read(b, 0, b.Length)) > 0) { k.Write(b, 0, m); n += m; maju((int)(n * 100 / d.Length)); } } }
 
 #if !HAPUS
   public static void Pasang(bool desktop, Action<int> maju) {
-    if (!Environment.Is64BitOperatingSystem) throw new Exception("Red Recon butuh Windows 10 atau 11 versi 64-bit.");
+    if (!Environment.Is64BitOperatingSystem) throw new Exception("Red Recon needs 64-bit Windows 10 or 11.");
     if (Terkunci(Game)) throw new Terbuka(); long perlu; using (var g = Isi("game")) perlu = g.Length + (20L << 20);
-    try { var d = new DriveInfo(Path.GetPathRoot(Folder)); if (d.IsReady && d.AvailableFreeSpace < perlu) throw new IOException("Tempat di drive " + d.Name + " tidak cukup. Kosongkan sekitar " + (perlu >> 20) + " MB dulu."); } catch (ArgumentException) { }
+    try { var d = new DriveInfo(Path.GetPathRoot(Folder)); if (d.IsReady && d.AvailableFreeSpace < perlu) throw new IOException("Space on drive " + d.Name + " is too low. Free up about " + (perlu >> 20) + " MB first."); } catch (ArgumentException) { }
     Directory.CreateDirectory(Folder); string baru = Game + ".baru";
     try { Tulis("game", baru, n => maju(n * 85 / 100)); if (File.Exists(Game)) File.Delete(Game); File.Move(baru, Game); } catch { try { File.Delete(baru); } catch { } throw; }   // versi lama baru diganti setelah yang baru utuh
-    Tulis("penghapus", Penghapus, n => { }); maju(90);
+    Tulis("penghapus", Penghapus, n => { }); try { File.Delete(Path.Combine(Folder, "Hapus " + Nama + ".exe")); } catch { } maju(90);   // nama penghapus di versi sebelum 1.2
     Pintasan(Mulai); if (desktop) Pintasan(Desktop); else if (AdaDesktop) File.Delete(Desktop); maju(95);
     string versi; using (var r = new StreamReader(Isi("versi"))) versi = r.ReadToEnd().Trim();
     using (var k = Registry.CurrentUser.CreateSubKey(KunciReg)) {
@@ -95,13 +95,13 @@ class Papan : Form {
 #endif
   public Papan() {
     using (var g = CreateGraphics()) s = g.DpiX / 96f;
-    AutoScaleMode = AutoScaleMode.None; DoubleBuffered = true; FormBorderStyle = FormBorderStyle.FixedSingle; MaximizeBox = false; StartPosition = FormStartPosition.CenterScreen; BackColor = Dasar; ClientSize = new Size(P(L), P(T)); Text = (HAPUS ? "Hapus " : "Pasang ") + Kerja.Nama; Icon = new Icon(Kerja.Isi("ikon")); latar = Image.FromStream(Kerja.Isi("latar"));
+    AutoScaleMode = AutoScaleMode.None; DoubleBuffered = true; FormBorderStyle = FormBorderStyle.FixedSingle; MaximizeBox = false; StartPosition = FormStartPosition.CenterScreen; BackColor = Dasar; ClientSize = new Size(P(L), P(T)); Text = HAPUS ? "Uninstall " + Kerja.Nama : Kerja.Nama + " Setup"; Icon = new Icon(Kerja.Isi("ikon")); latar = Image.FromStream(Kerja.Isi("latar"));
     judul = new Label { Bounds = R(30, 352, 700, 32), Font = F(17, FontStyle.Bold), BackColor = Dasar, UseMnemonic = false }; teks = new Label { Bounds = R(31, 386, 698, 42), Font = F(10.5f, FontStyle.Regular), ForeColor = Redup, BackColor = Dasar, UseMnemonic = false };
-    tempat = new Label { Bounds = R(31, 436, 590, 24), Font = F(10, FontStyle.Regular), ForeColor = Terang, BackColor = Dasar, UseMnemonic = false, AutoEllipsis = true, TextAlign = ContentAlignment.MiddleLeft }; ubah = new Tombol { Bounds = R(634, 432, 96, 32), Font = F(10, FontStyle.Regular), Text = "Ubah", BackColor = Dasar, Skala = s };
+    tempat = new Label { Bounds = R(31, 436, 590, 24), Font = F(10, FontStyle.Regular), ForeColor = Terang, BackColor = Dasar, UseMnemonic = false, AutoEllipsis = true, TextAlign = ContentAlignment.MiddleLeft }; ubah = new Tombol { Bounds = R(634, 432, 96, 32), Font = F(10, FontStyle.Regular), Text = "Change", BackColor = Dasar, Skala = s };
     pilih = new Centang { Bounds = R(28, 486, 370, 34), Font = F(10.5f, FontStyle.Regular), ForeColor = Terang, BackColor = Dasar, Skala = s }; utama = new Tombol { Bounds = R(560, 480, 170, 44), Font = F(12, FontStyle.Bold), BackColor = Dasar, Utama = true, Skala = s }; tutup = new Tombol { Bounds = R(438, 480, 112, 44), Font = F(11, FontStyle.Regular), BackColor = Dasar, Skala = s };
     ubah.TabIndex = 0; pilih.TabIndex = 1; tutup.TabIndex = 2; utama.TabIndex = 3; Controls.AddRange(new Control[] { judul, teks, tempat, ubah, pilih, utama, tutup }); AcceptButton = utama; CancelButton = tutup; ActiveControl = utama; foreach (Control c in new Control[] { pilih, utama, tutup, ubah }) c.Cursor = Cursors.Hand;
     utama.Click += (o, e) => { if (beres && !HAPUS) { try { Process.Start(new ProcessStartInfo(Kerja.Game) { WorkingDirectory = Kerja.Folder }); } catch (Exception x) { Salah(x); return; } Close(); } else if (beres) Close(); else Mulai(); };
-    ubah.Click += (o, e) => { using (var d = new FolderBrowserDialog { Description = "Pilih tempat untuk folder Red Recon." }) if (d.ShowDialog(this) == DialogResult.OK) { var f = d.SelectedPath; Kerja.Tempat(string.Equals(Path.GetFileName(f.TrimEnd('\\')), Kerja.Nama, StringComparison.OrdinalIgnoreCase) ? f : Path.Combine(f, Kerja.Nama)); Awal(); } };
+    ubah.Click += (o, e) => { using (var d = new FolderBrowserDialog { Description = "Choose where to put the Red Recon folder." }) if (d.ShowDialog(this) == DialogResult.OK) { var f = d.SelectedPath; Kerja.Tempat(string.Equals(Path.GetFileName(f.TrimEnd('\\')), Kerja.Nama, StringComparison.OrdinalIgnoreCase) ? f : Path.Combine(f, Kerja.Nama)); Awal(); } };
     tutup.Click += (o, e) => { if (!sibuk) Close(); }; FormClosing += (o, e) => { if (sibuk && e.CloseReason == CloseReason.UserClosing) e.Cancel = true; };
     jam.Tick += (o, e) => { tampak += Math.Max(.6f, (persen - tampak) * .09f); if (tampak >= persen) tampak = persen; Invalidate(R(0, 430, L, 90)); if (tampak >= 100 || galat != null) { jam.Stop(); Selesai(); } };
     Awal();
@@ -111,12 +111,12 @@ class Papan : Form {
   static Font F(float n, FontStyle g) { return new Font("Bahnschrift", n, g); }
   void Awal() {
     bool sudah = Kerja.Sudah; tempat.Text = Kerja.Folder; ubah.Visible = !HAPUS && !sudah;
-    if (HAPUS) { Tulis("Hapus Red Recon?", "Game dan pintasannya akan dihapus. Setelanmu tetap disimpan, kecuali kamu mencentang pilihan di bawah.", "Hapus", "Batal"); pilih.Text = "Hapus juga setelan dan nama komandan"; pilih.Checked = false; }
-    else { Tulis(sudah ? "Perbarui Red Recon" : "Pasang Red Recon", sudah ? "Versi yang terpasang akan diganti dengan versi ini. Setelanmu tidak berubah." : "Butuh sekitar 300 MB. Tidak perlu hak admin, Node.js, atau internet.", sudah ? "Perbarui" : "Pasang", "Batal"); pilih.Text = "Buat pintasan di desktop"; pilih.Checked = !sudah || Kerja.AdaDesktop; }
+    if (HAPUS) { Tulis("Remove Red Recon?", "The game and its shortcuts will be removed. Your settings are kept unless you tick the option below.", "Remove", "Cancel"); pilih.Text = "Also remove settings, saves, and commander name"; pilih.Checked = false; }
+    else { Tulis(sudah ? "Update Red Recon" : "Install Red Recon", sudah ? "The installed version will be replaced by this one. Your settings stay the same." : "Needs about 300 MB. No admin rights, Node.js, or internet required.", sudah ? "Update" : "Install", "Cancel"); pilih.Text = "Create a desktop shortcut"; pilih.Checked = !sudah || Kerja.AdaDesktop; }
   }
   void Tulis(string j, string t, string u, string b) { judul.Text = j; judul.ForeColor = Terang; teks.Text = t; utama.Text = u; tutup.Text = b; }
   void Mulai() {
-    galat = null; persen = 0; tampak = 0; sibuk = true; bool c = pilih.Checked; tempat.Visible = ubah.Visible = pilih.Visible = utama.Visible = tutup.Visible = false; Tulis(HAPUS ? "Menghapus" : "Memasang", Kerja.Folder, utama.Text, tutup.Text); jam.Start(); Invalidate();
+    galat = null; persen = 0; tampak = 0; sibuk = true; bool c = pilih.Checked; tempat.Visible = ubah.Visible = pilih.Visible = utama.Visible = tutup.Visible = false; Tulis(HAPUS ? "Removing" : "Installing", Kerja.Folder, utama.Text, tutup.Text); jam.Start(); Invalidate();
     var t = new Thread(() => { try { Jalankan(c); } catch (Exception x) { galat = x; } }); t.SetApartmentState(ApartmentState.STA); t.IsBackground = true; t.Start();
   }
 #if HAPUS
@@ -126,11 +126,11 @@ class Papan : Form {
 #endif
   void Selesai() {
     sibuk = false; utama.Visible = tutup.Visible = true; if (galat != null) { Salah(galat); return; } beres = true;
-    if (HAPUS) { Tulis("Red Recon sudah dihapus", pilih.Checked ? "Setelannya juga sudah dihapus." : "Setelanmu masih ada, dan dipakai lagi kalau game ini dipasang lagi.", "Tutup", ""); tutup.Visible = false; }
-    else Tulis("Siap bertempur", pilih.Checked ? "Buka kapan saja dari desktop atau Start Menu." : "Buka kapan saja dari Start Menu.", "Main sekarang", "Tutup");
+    if (HAPUS) { Tulis("Red Recon was removed", pilih.Checked ? "Your settings were removed too." : "Your settings are still there and will be used if you install the game again.", "Close", ""); tutup.Visible = false; }
+    else Tulis("Ready for battle", pilih.Checked ? "Open it any time from the desktop or Start Menu." : "Open it any time from the Start Menu.", "Play now", "Close");
     utama.Focus(); Invalidate();
   }
-  void Salah(Exception x) { Tulis(HAPUS ? "Belum terhapus" : "Belum terpasang", x is UnauthorizedAccessException ? (HAPUS ? "Windows menolak menghapus berkasnya. " : "Windows menolak menulis ke folder itu. Pilih folder lain, atau cek apakah ditahan antivirus. ") + x.Message : x.Message, "Coba lagi", "Tutup"); judul.ForeColor = Jingga; tempat.Visible = pilih.Visible = true; ubah.Visible = !HAPUS && !Kerja.Sudah; tampak = 0; utama.Focus(); Invalidate(); }
+  void Salah(Exception x) { Tulis(HAPUS ? "Not removed" : "Not installed", x is UnauthorizedAccessException ? (HAPUS ? "Windows refused to delete the files. " : "Windows refused to write to that folder. Choose another one, or check whether an antivirus is blocking it. ") + x.Message : x.Message, "Try again", "Close"); judul.ForeColor = Jingga; tempat.Visible = pilih.Visible = true; ubah.Visible = !HAPUS && !Kerja.Sudah; tampak = 0; utama.Focus(); Invalidate(); }
   protected override void OnPaint(PaintEventArgs e) {
     var g = e.Graphics; g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.PixelOffsetMode = PixelOffsetMode.HighQuality; var a = new Rectangle(0, 0, P(L), P(TG)); if (e.ClipRectangle.Top < a.Bottom) { g.DrawImage(latar, a); if (HAPUS) using (var b = new SolidBrush(Color.FromArgb(120, Dasar))) g.FillRectangle(b, a); }
     using (var b = new SolidBrush(Merah)) g.FillRectangle(b, 0, P(TG), P(L), P(3)); if (!sibuk) return;

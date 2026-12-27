@@ -18,7 +18,7 @@ const masukan = e => { if (e.code === 'F11') return; e.preventDefault(); e.stopI
 // ---------- 1. NVIDIA ----------
 async function nvidia(k) {
   const g = new Image(); g.src = '/logo-nvidia.svg'; try { await g.decode(); } catch { lewati = true; buka(); return; }
-  g.alt = 'NVIDIA'; const w = el('pbSapu'), t = g.cloneNode(); t.className = 'tepi'; w.append(g, t); k.append(el('cahaya'), w, el('hukum', 'Dibuat dan diuji di kartu grafis NVIDIA. NVIDIA dan logonya adalah merek dagang NVIDIA Corporation, yang tidak membuat atau mensponsori game ini.', 'p'));
+  g.alt = 'NVIDIA'; const w = el('pbSapu'), t = g.cloneNode(); t.className = 'tepi'; w.append(g, t); k.append(el('cahaya'), w, el('hukum', 'Made and tested on NVIDIA graphics cards. NVIDIA and its logo are trademarks of NVIDIA Corporation, which did not make or sponsor this game.', 'p'));
   dgn('introSapu', .5); await tahan(.95); dgn('introBalok', .5); await tahan(.25);
   buka(); await menu; await tahan(1.15);      // menu dibangun selagi logonya diam
 }
