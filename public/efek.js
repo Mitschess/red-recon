@@ -1,5 +1,5 @@
 // Ledakan, asap, kilat laras, peluru, jejak rudal, bekas hangus, dan serpihan.
-import * as T from 'three'; import { derau, YAIR } from './medan.js'; import { SENJATA } from './data.js'; import { opt } from './setelan.js'; import { aman } from './galat.js'; import { aneh, W_ANEH } from './efekAneh.js'; import { bencana, TIBA } from './bencana.js'; import { efekKhas, W_KHAS } from './efekKhas.js';
+import * as T from 'three'; import { derau, YAIR } from './medan.js'; import { SENJATA } from './data.js'; import { opt } from './setelan.js'; import { aman } from './galat.js'; import { aneh, W_ANEH } from './efekAneh.js'; import { bencana, TIBA } from './bencana.js'; import { efekKhas, W_KHAS } from './efekKhas.js'; import { EfekSakti } from './efekSakti.js';
 const { random: R, sin, cos, min, max, hypot, PI } = Math, A = (a, b) => a + R() * (b - a), N = 5000;
 export class Efek {
   constructor(sc, medan, view) {
@@ -82,5 +82,5 @@ export class Efek {
     this.g.instanceCount = n; for (const b of [iP, iC, iS]) { b.clearUpdateRanges(); b.addUpdateRange(0, n * 4); b.needsUpdate = true; }
   }
 }
-Object.assign(Efek.prototype, aneh, bencana, efekKhas);
+Object.assign(Efek.prototype, aneh, bencana, efekKhas, EfekSakti);
 const M4 = new T.Matrix4(), P = new T.Vector3(), Q = new T.Quaternion(), S = new T.Vector3(), Y = new T.Vector3(0, 1, 0), V = new T.Vector3(), ZZ = new T.Vector3(0, 0, 1), C1 = new T.Color(5, 3.6, 1.6), C2 = new T.Color(9, 4.6, 1.2), C3 = new T.Color(3, 1.6, .7);

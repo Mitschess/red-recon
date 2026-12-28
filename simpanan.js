@@ -2,7 +2,7 @@
 import { mkdirSync, readFileSync, readdirSync, statSync, unlinkSync, writeFileSync, renameSync } from 'node:fs'; import { gunzipSync, gzip } from 'node:zlib'; import { join } from 'node:path'; import { fileURLToPath } from 'node:url'; import { createHash } from 'node:crypto';
 const di = p => fileURLToPath(new URL(p, import.meta.url)), DIR = process.env.SIMPAN || di('./simpan'), POLA = /^(save|replay)-[a-z0-9-]{1,40}$/, MAKS = { save: 30, replay: 30 }, ingat = new Map();
 // Aturan main yang berubah membuat hitungan ulangnya meleset, jadi simpanan hanya dibuka oleh versi yang sama persis.
-export const SIDIK = (() => { const h = createHash('sha1'); for (const f of ['sim.js', 'sistem.js', 'istimewa.js', 'bot.js', 'bertahan.js', 'peta.js', 'public/data.js', 'public/khas.js']) h.update(readFileSync(di('./' + f))); return h.digest('hex').slice(0, 12); })();
+export const SIDIK = (() => { const h = createHash('sha1'); for (const f of ['sim.js', 'sistem.js', 'istimewa.js', 'bantuan.js', 'jagoan.js', 'bot.js', 'bertahan.js', 'misi.js', 'public/babak.js', 'peta.js', 'public/data.js', 'public/khas.js', 'public/sakti.js']) h.update(readFileSync(di('./' + f))); return h.digest('hex').slice(0, 12); })();
 // Versi lama yang hitungannya masih sama persis. Kosong sejak 1.3.0 karena aturan mainnya berubah.
 const SETARA = []; export const cocok = s => s === SIDIK || SETARA.includes(s);
 const jalur = id => join(DIR, id + '.rrz'), buka = id => JSON.parse(gunzipSync(readFileSync(jalur(id)), { maxOutputLength: 2e8 }));

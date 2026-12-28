@@ -1,5 +1,5 @@
 // Model tambahan: landasan dan perluasan bandara, tembok, gerbang, ranjau, titik wilayah, penghubung bangunan, kapal induk, dan bos mode Survival. Satuan petak, depan = +z.
-import * as T from 'three'; import { opt } from './setelan.js'; import { lipat, kulit, batang } from './pesawat.js'; import { badanKapal, ciws, kubahR, tiangKisi, helikopterTerparkir, sekoci, blok, anjungan } from './kapal.js'; import { BGN_JAGA } from './angkutan.js';
+import * as T from 'three'; import { opt } from './setelan.js'; import { lipat, kulit, batang } from './pesawat.js'; import { badanKapal, ciws, kubahR, tiangKisi, helikopterTerparkir, sekoci, blok, anjungan } from './kapal.js'; import { BGN_JAGA } from './angkutan.js'; import { BGN_LAUT } from './armada.js';
 const { sin, cos, PI, max, round, abs } = Math, rad = d => d * PI / 180;
 export const siku = (w, l, p) => [[-w / 2 + p, -l / 2], [w / 2 - p, -l / 2], [w / 2, -l / 2 + p], [w / 2, l / 2 - p], [w / 2 - p, l / 2], [-w / 2 + p, l / 2], [-w / 2, l / 2 - p], [-w / 2, -l / 2 + p]], segi = (n, R, a0 = 0) => Array.from({ length: n }, (_, i) => [cos(a0 + i / n * 2 * PI) * R, sin(a0 + i / n * 2 * PI) * R]);
 export const susun = (r, m, d, x, z, lapis, sudut = 28) => r.geo(lipat(kulit(lapis.map(([y, k = 1, kz = k]) => d.map(([p, q]) => [x + p * k, y, z + q * kz]))), sudut), m), gelang = (r, m, R, w, x, y, z) => r.geo(new T.TorusGeometry(R, w, 6, opt.detil > 1 ? 36 : 20).rotateX(PI / 2), m, x, y, z), keliling = (n, f, a0 = 0) => { for (let i = 0; i < n; i++) f(a0 + i / n * 2 * PI, i); };
@@ -55,8 +55,8 @@ function stasiun(R) {
 }
 // Lorong penghubung dua bangunan yang saling memberi bonus: panjang 1 ke arah x, diregangkan oleh view.
 function sambungan(R) { const r = new R(1); r.kotak('m2barat', 1, .2, .34, 0, .2, 0); r.kotak('kacaM', 1.002, .09, .35, 0, .235, 0); r.kotak('tim', 1.004, .03, .2, 0, .312, 0); for (const s of [1, -1]) { r.kotak('ledB', 1.004, .014, .012, 0, .16, s * .174); r.kotak('m1barat', .12, .28, .42, s * .44, .2, 0); } return { badan: r.jadi() }; }
-const RE = /^(apron|tembok|gerbang|ranjau|balai|stasiun|klinik|artileri|tangkis|pantai)(\d*)$/;
-export const cocokBaru = k => RE.test(k), bangunBaru = (R, k, g) => { const [, t, h] = k.match(RE); return ({ apron, tembok, gerbang, ranjau, balai, stasiun, ...BGN_JAGA })[t](R, g || (t === 'balai' || t === 'stasiun' ? '' : 'barat'), +h || 0); };
+const RE = /^(apron|tembok|gerbang|ranjau|balai|stasiun|klinik|artileri|tangkis|pantai|menaralaut|ranjaulaut|anjungan)(\d*)$/;
+export const cocokBaru = k => RE.test(k), bangunBaru = (R, k, g) => { const [, t, h] = k.match(RE); return ({ apron, tembok, gerbang, ranjau, balai, stasiun, ...BGN_JAGA, ...BGN_LAUT })[t](R, g || (t === 'balai' || t === 'stasiun' ? '' : 'barat'), +h || 0); };
 
 // ---------- kapal induk ----------
 const DEK = .4, garisDek = (r, m, pj = 4.3, zz = .1) => { r.kotak(m, .024, .006, 4.3, -.02, DEK + .032, .1); r.kotak(m, .024, .006, pj, -.58, DEK + .032, zz); for (let i = 0; i < 9; i++) r.kotak(m, .028, .006, .26, -.3, DEK + .032, -1.9 + i * .48); for (let i = 0; i < 4; i++) { r.kotak(m, .03, .006, .7, .5, DEK + .033, -1.75 + i * .95); r.kotak('tim', .3, .006, .03, .5, DEK + .033, -1.5 + i * .95); } };

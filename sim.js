@@ -1,5 +1,5 @@
 // Simulasi permainan. Seluruhnya berjalan di komputer host; klien hanya mengirim perintah dan menampilkan hasilnya.
-import { TICK, SENJATA, kali, unit, bangunan, apa, PERAN, BANGUNAN, NEGARA, JURUS, SUPER, jurusDari, URUT_INF, URUT_VEH, URUT_LAUT, bertahan, dariGedung, pabrikDari, jalurBencana, SAMBUNG, celah, JENDERAL, ruang, terisi } from './public/data.js'; import { Sistem } from './sistem.js'; import { Istimewa } from './istimewa.js';
+import { TICK, SENJATA, kali, unit, bangunan, apa, PERAN, BANGUNAN, NEGARA, JURUS, SUPER, jurusDari, URUT_INF, URUT_VEH, URUT_LAUT, bertahan, dariGedung, pabrikDari, jalurBencana, SAMBUNG, celah, JENDERAL, ruang, terisi, pecah, gabung, TEKNO, golTekno, DAFTAR_NEGARA, PABRIK } from './public/data.js'; import { Jagoan } from './jagoan.js'; import { Sistem } from './sistem.js'; import { Istimewa } from './istimewa.js'; import { Bantuan } from './bantuan.js';
 import { acak, TANAH, JALAN, AIR, HUTAN, JEMBATAN, ruasJembatan } from './peta.js';
 const JAUH = 65535, { hypot, atan2, cos, sin, abs, min, max, floor, round, PI } = Math;
 const beda = (a, b) => { let d = (a - b) % (2 * PI); return d > PI ? d - 2 * PI : d < -PI ? d + 2 * PI : d; };
@@ -10,13 +10,13 @@ const AWAL = [['ifv', -3, 1], ['ifv', 3, 1], ['inf', -2, 3], ['inf', -1, 3], ['i
 const TEPIS = new Set(['atgm', 'hellfire', 'asm', 'roket', 'jelajah', 'antikapal', 'howitzer', 'migrain', 'meteor', 'dron', 'termo', 'hwacha', 'mortir', 'balis', 'raksasa']);   // yang bisa ditembak jatuh pertahanan titik
 export class Sim {
   constructor(peta, pemain, opsi = {}) {
-    Object.assign(this, { peta, n: peta.n, opsi: { uang: 10000, super: true, unitAwal: 6, singkat: true, lipat: true, peti: false, sekutuBangun: true, kabut: false, cuaca: false, ...opsi }, peti: new Map(), idPeti: 0, t: 0, tik: 0, e: new Map(), idBaru: 1, pel: [], zona: [], nanti: [], sorot: [], kejadian: [], selesai: null, rnd: acak(opsi.benih || 7), versi: 1, medanCache: new Map(), jatahMedan: 0 });
+    Object.assign(this, { peta, n: peta.n, opsi: { uang: 10000, super: true, unitAwal: 6, singkat: true, lipat: true, peti: false, sekutuBangun: true, kabut: false, cuaca: false, ...opsi }, peti: new Map(), idPeti: 0, t: 0, tik: 0, e: new Map(), idBaru: 1, pel: [], zona: [], nanti: [], permintaan: new Map(), idMinta: 0, sorot: [], kejadian: [], selesai: null, rnd: acak(opsi.benih || 7), versi: 1, medanCache: new Map(), jatahMedan: 0 });
     const N2 = this.n * this.n; this.darat = new Uint8Array(N2); for (let i = 0; i < N2; i++) this.darat[i] = peta.jenis[i] <= JALAN || peta.jenis[i] === JEMBATAN ? 1 : 0; this.laut = peta.laut; this.basah = new Uint8Array(N2); for (let i = 0; i < N2; i++) { const x = i % this.n, z = i / this.n | 0; this.basah[i] = this.darat[i] || peta.laut[i] || peta.jenis[i] === AIR && x > 1 && z > 1 && x < this.n - 2 && z < this.n - 2 ? 1 : 0; } this.adaLaut = this.laut.some(v => v);
     this.blok = new Uint16Array(N2); this.pintu = new Uint8Array(N2); this.dinding = new Uint8Array(N2); this.adaPintu = this.adaTembok = 0; this.ranjau = new Map(); this.wilayah = []; this.cuaca = { k: 'cerah', mulai: 0, sampai: 75 }; this.lk = 1; { const j = ruasJembatan(peta.jenis, this.n); this.jbtDi = j.di; this.jembatan = j.l.map(q => ({ ...q, maks: 1500, hp: 1500, rusak: false })); } this.min = peta.mineral.slice(); this.minBaru = new Set(); this.kayu = new Map(); this.tumbang = []; this.ember = new Map();
-    this.p = pemain.map((q, i) => ({ ...q, no: i, tim: q.tim ?? i, uang: q.modal ?? this.opsi.uang, kalah: false, hasil: 1, guna: 0, antre: { bld: [], def: [], inf: [], veh: [], laut: [], riset: [] }, riset: new Set(), doktrin: '', jenderal: JENDERAL[q.jenderal] ? q.jenderal : '', kunci: '', ubah: [], daftar: [], utama: {}, jurus: {}, stat: { bunuh: 0, rugi: 0, bangun: 0, tambang: 0 }, tahu: new Map(), warta: {}, mod: NEGARA[q.negara].mod['*'] || {}, milik: {} })); for (const q of this.p) this.segarkanSifat(q, false);
+    this.p = pemain.map((q, i) => ({ ...q, no: i, tim: q.tim ?? i, uang: q.modal ?? this.opsi.uang, kalah: false, hasil: 1, guna: 0, antre: { bld: [], def: [], inf: [], veh: [], laut: [], riset: [] }, riset: new Set(), curi: {}, doktrin: '', jenderal: JENDERAL[q.jenderal] ? q.jenderal : '', kunci: '', ubah: [], daftar: [], utama: {}, jurus: {}, stat: { bunuh: 0, rugi: 0, bangun: 0, tambang: 0 }, tahu: new Map(), warta: {}, mod: NEGARA[q.negara].mod['*'] || {}, milik: {} })); for (const q of this.p) this.segarkanSifat(q, false);
     this.tim = [...new Set(this.p.map(q => q.tim))]; this.vis = new Map(this.tim.map(t => [t, new Uint8Array(N2)]));
     for (const [x, z] of peta.minyak) this.tambahBangunan('minyak', -1, x, z); for (const [t, x, z] of peta.sipil || []) if (!BANGUNAN[t].wilayah || this.opsi.wilayah !== false) this.tambahBangunan(t, -1, x, z);
-    this.p.forEach((q, i) => { const [x, z] = peta.mulai[q.tempat ?? i]; q.asal = [x, z]; if (q.gelombang) return; this.tambahUnit('mcv', i, x + .5, z + .5); for (const [t, a, b] of AWAL.slice(0, this.opsi.unitAwal)) this.tambahUnit(t, i, x + a + .5, z + b + .5); for (const [t, v] of q.bekal || []) { const c = this.petakKosong(x + (this.rnd() - .5) * 9, z + 5 + this.rnd() * 3, 12); if (!c || !Object.hasOwn(PERAN, t) || unit(q.negara, t).udara) continue; const e = this.tambahUnit(t, i, c[0] + .5, c[1] + .5); e.vet = v > 1 ? 2 : 1; e.xp = e.S.harga * (e.vet > 1 ? 6.1 : 2.6); } });
+    this.p.forEach((q, i) => { const [x, z] = peta.mulai[q.tempat ?? i]; q.asal = [x, z]; if (q.gelombang || q.naskah) return; this.tambahUnit('mcv', i, x + .5, z + .5); for (const [t, a, b] of AWAL.slice(0, this.opsi.unitAwal)) this.tambahUnit(t, i, x + a + .5, z + b + .5); for (const [t, v] of q.bekal || []) { const c = this.petakKosong(x + (this.rnd() - .5) * 9, z + 5 + this.rnd() * 3, 12); if (!c || !Object.hasOwn(PERAN, t) || unit(q.negara, t).udara) continue; const e = this.tambahUnit(t, i, c[0] + .5, c[1] + .5); e.vet = v > 1 ? 2 : 1; e.xp = e.S.harga * (e.vet > 1 ? 6.1 : 2.6); } });
     this.hitungLihat();
   }
   // ---------- dasar ----------
@@ -28,21 +28,22 @@ export class Sim {
   lewat(i, L = 0) { const J = L & 3; return (J === 2 ? this.basah[i] : J ? this.laut[i] : this.darat[i]) && (!this.blok[i] || this.pintu[i] && this.pintu[i] === (L >> 2 & 63) || L & 256 && this.dinding[i]); }
   Lx(e) { return this.adaPintu && e.o >= 0 ? e.S.L | this.p[e.o].tim + 1 << 2 : e.S.L; }
   // Kapal selam baru terlihat kalau baru menembak atau tertangkap sonar lawan (dihitung di hitungLihat).
-  samar(s, tim) { return s.t === 'ranjau' ? !(s.ketahuan >> tim & 1) && !(this.p[s.o]?.tim === tim) : s.S.selam && !(this.t - (s.nembak ?? -9) < 3) && !(s.ketahuan >> tim & 1) || !!(s.S.siluman || s.S.rimba) && this.samarKhas(s, tim); }
+  samar(s, tim) { return s.S.ranjau ? !(s.ketahuan >> tim & 1) && !(this.p[s.o]?.tim === tim) : s.S.selam && !(this.t - (s.nembak ?? -9) < 3) && !(s.ketahuan >> tim & 1) || !!(s.S.siluman || s.S.rimba || s.au?.bayang) && this.samarKhas(s, tim); }
   sekutu(a, b) { return a === b || a >= 0 && b >= 0 && this.p[a].tim === this.p[b].tim; }
   musuh(a, b) { return a >= 0 && b >= 0 && this.p[a].tim !== this.p[b].tim; }
   terlihat(o, e) { return o < 0 || this.sekutu(o, e.o) || !this.samar(e, this.p[o].tim) && this.vis.get(this.p[o].tim)[this.sel(min(max(e.x, 0), this.n - 1), min(max(e.z, 0), this.n - 1))] > 0; }
   id() { do { this.idBaru = this.idBaru % 65000 + 1; } while (this.e.has(this.idBaru)); return this.idBaru; }
   lapor(o, isi) { this.kejadian.push({ ke: o, ...isi }); }
-  tambahUnit(t, o, x, z, r = PI / 4) {
-    const S = unit(this.p[o].negara, t), e = { id: this.id(), u: true, t, o, S, x, z, r, tr: r, hp: S.hp, maks: S.hp, per: S.perisai || 0, cd: this.rnd() * .5, p: { k: 'diam' }, q: [], xp: 0, vet: 0, muat: 0, terbang: S.udara === 'heli', pindai: this.rnd() * .4, macet: 0, sas: 0, jejak: 0 };
+  // n: negara pembuatnya kalau bukan negara pemiliknya.
+  tambahUnit(t, o, x, z, r = PI / 4, n = '') {
+    n ||= this.p[o].negara; const S = unit(n, t), e = { id: this.id(), u: true, t, o, n, S, x, z, r, tr: r, hp: S.hp, maks: S.hp, per: S.perisai || 0, cd: this.rnd() * .5, p: { k: 'diam' }, q: [], xp: 0, vet: 0, muat: 0, terbang: S.udara === 'heli', pindai: this.rnd() * .4, macet: 0, sas: 0, jejak: 0 };
     if (S.udara === 'jet') { e.amu = S.amunisi; e.isi = 0; e.fase = 0; } if (S.landas) e.pad = Array(S.landas).fill(0); if (S.muat) e.huni = []; this.sifat(e); if (t === 'panen') e.p = { k: 'panen' };
     this.e.set(e.id, e); this.p[o].milik[t] = (this.p[o].milik[t] || 0) + 1; return e;
   }
-  tambahBangunan(t, o, x, z) {
-    const S = bangunan(t, this.p[o]?.negara), e = { id: this.id(), u: false, t, o, S, cx: x, cz: z, x: x + S.w / 2, z: z + S.h / 2, r: 0, tr: PI / 4, hp: S.hp, maks: S.hp, cd: 0, pindai: this.rnd() * .4, sas: 0, vet: 0, xp: 0, jadi: this.t };
+  tambahBangunan(t, o, x, z, n = '') {
+    n ||= this.p[o]?.negara || ''; const S = bangunan(t, n), e = { id: this.id(), u: false, t, o, n, S, cx: x, cz: z, x: x + S.w / 2, z: z + S.h / 2, r: 0, tr: PI / 4, hp: S.hp, maks: S.hp, cd: 0, pindai: this.rnd() * .4, sas: 0, vet: 0, xp: 0, jadi: this.t };
     if (o >= 0 && S.hp && this.p[o]) this.p[o].stat.bangun++;
-    if (t === 'ranjau') { this.ranjau.set(z * this.n + x, e.id); e.ketahuan = 0; this.sifat(e); this.e.set(e.id, e); if (o >= 0) this.p[o].milik[t] = (this.p[o].milik[t] || 0) + 1; return e; }
+    if (S.ranjau) { this.ranjau.set(z * this.n + x, e.id); e.ketahuan = 0; this.sifat(e); this.e.set(e.id, e); if (o >= 0) this.p[o].milik[t] = (this.p[o].milik[t] || 0) + 1; return e; }
     for (let j = 0; j < S.h; j++) for (let i = 0; i < S.w; i++) { const c = (z + j) * this.n + x + i, r = this.ranjau.get(c); if (r) { this.ranjau.delete(c); const m = this.e.get(r); if (m) this.hancur(m, null); } this.blok[c] = e.id; }
     if (S.remeh) { this.dinding[z * this.n + x] = 1; this.adaTembok++; if (t === 'gerbang' && o >= 0) { this.pintu[z * this.n + x] = this.p[o].tim + 1; this.adaPintu++; } } if (S.wilayah) this.wilayah.push(e); this.sifat(e); this.versi++; this.e.set(e.id, e); if (o >= 0) { this.p[o].milik[t] = (this.p[o].milik[t] || 0) + 1; this.hitungListrik(o); }
     if (S.pad) e.pad = Array(S.pad).fill(0); if (S.muat) e.huni = []; if (S.tepis) (this.adaTangkis ||= []).push(e); if (o >= 0 && !S.remeh) this.hitungSambung(o);
@@ -51,11 +52,11 @@ export class Sim {
   }
   keluarkan(u) { const c = this.petakKosong(u.x, u.z, 12, null, this.Lx(u)); if (c) { u.x = c[0] + .5; u.z = c[1] + .5; } }
   petakKosong(x, z, R = 8, cek = null, L = 0) { x = floor(x); z = floor(z); for (let r = 0; r <= R; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { if (max(abs(i), abs(j)) !== r) continue; const X = x + i, Z = z + j; if (this.dalam(X, Z) && this.lewat(Z * this.n + X, L) && (!cek || cek(X, Z))) return [X, Z]; } return null; }
-  hitungListrik(o) { const p = this.p[o]; let h = 0, g = 0; for (const e of this.e.values()) if (!e.u && e.o === o) { const l = e.emp > this.t ? min(0, e.S.listrik) : e.S.listrik; if (l > 0) h += l * (.4 + .6 * e.hp / e.maks) * (1 + (e.sb || 0)) * (p.mod.listrik || 1); else g -= l; } p.hasil = round(h); p.guna = g; }
+  hitungListrik(o) { const p = this.p[o]; let h = 0, g = 0; for (const e of this.e.values()) if (!e.u && e.o === o) { const l = e.emp > this.t ? min(0, e.S.listrik) : e.S.listrik; if (l > 0) h += l * (.4 + .6 * e.hp / e.maks) * (1 + (e.sb || 0)) * (p.mod.listrik || 1); else g -= l; } p.hasil = round(h); p.guna = p.naskah && !p.bot && o ? 0 : g; }
   kurang(o) { const p = this.p[o]; return p.guna > p.hasil; }
   punya(o, t) { return (this.p[o].milik[t] || 0) > 0; }
-  boleh(o, t) { const S = apa(this.p[o].negara, t); if (!S.tab || S.kosong || S.khas && S.khas !== this.p[o].negara || S.super && !this.opsi.super || (S.air || S.laut || S.pesisir) && !this.adaLaut) return false; return (S.syarat || []).every(s => this.punya(o, s)); }
-  penuh(o, t) { const S = apa(this.p[o].negara, t); if (S.batas) { const a = this.p[o].antre[S.tab].filter(i => i.t === t).length; return (this.p[o].milik[t] || 0) + a >= S.batas; } return false; }
+  boleh(o, t, n = '') { const p = this.p[o], neg = n || p.negara, S = apa(neg, t); if (n && n !== p.negara && !p.curi[n]?.has(golTekno(S))) return false; if (!S.tab || S.kosong || S.khas && S.khas !== neg || S.super && !this.opsi.super || S.raksasa && this.opsi.raksasa === false || (S.air || S.laut || S.pesisir || S.apung) && !this.adaLaut) return false; return (S.syarat || []).every(s => this.punya(o, s)); }
+  penuh(o, t, n = '') { const S = apa(n || this.p[o].negara, t); if (S.batas) { const a = this.p[o].antre[S.tab].filter(i => i.t === t).length; return (this.p[o].milik[t] || 0) + a >= S.batas; } return false; }
 
   // Tempat bongkar truk: sisi kilang yang paling dekat dan bisa dilewati. Kalau hanya satu sisi, markas yang mineralnya di sisi seberang selalu kalah cepat.
   dok(e, b) {
@@ -113,6 +114,7 @@ export class Sim {
     this.lapor(-1, { j: 'ambil', n: id, x, z, o: e.o, h });
   }
   detik() {
+    if (this.permintaan.size) this.langkahMinta();
     for (const e of this.e.values()) {
       if (e.u) { if (e.S.perisai && e.per < e.S.perisai && !(this.t - (e.kena ?? -9) < 5) && !(e.emp > this.t)) e.per = min(e.S.perisai, e.per + e.S.perisai * .08); if (e.vet >= 2 || e.S.pulih === undefined && this.p[e.o].mod.pulih && e.S.tab !== 'inf') e.hp = min(e.maks, e.hp + e.maks * (e.vet >= 2 ? .012 : .005)); continue; }
       if (e.t === 'minyak' && e.o >= 0) { const u = round(12 * (this.p[e.o].mod.uang || 1)); this.p[e.o].uang += u; }
@@ -124,7 +126,7 @@ export class Sim {
     this.sorot = this.sorot.filter(s => s.sampai > this.t); this.cekMenang();
   }
   cekMenang() {
-    if (this.selesai) return;
+    if (this.selesai || this.misi) return; // di mode cerita, naskahnya yang menentukan
     for (const p of this.p) if (!p.kalah && !p.gelombang && !Object.entries(p.milik).some(([t, n]) => n > 0 && !BANGUNAN[t]?.netral && !BANGUNAN[t]?.remeh && (!this.opsi.singkat || BANGUNAN[t] || t === 'mcv'))) this.kalahkan(p);
     const h = [...new Set(this.p.filter(p => !p.kalah).map(p => p.tim))]; if (h.length <= 1 && this.tim.length > 1) { this.selesai = { tim: h[0] ?? -1, t: this.t }; this.lapor(-1, { j: 'akhir', tim: h[0] ?? -1 }); }
   }
@@ -134,7 +136,7 @@ export class Sim {
     const cap = (v, x, z, r) => { const a = max(0, floor(z - r)), b = min(n - 1, floor(z + r)), r2 = r * r; for (let j = a; j <= b; j++) { const dz = j + .5 - z, w2 = r2 - dz * dz; if (w2 <= 0) continue; const w = Math.sqrt(w2), s = j * n; v.fill(1, s + max(0, round(x - w)), s + min(n, round(x + w))); } };
     for (const e of this.e.values()) if (e.o >= 0) { const r = this.pandang(e), c = floor(e.x * 2) * 4096 + floor(e.z * 2) + round(r * 10) * 1e8 + e.o * 1e12; if (tetap && e.capL === c) continue; e.capL = c; cap(this.vis.get(this.p[e.o].tim), e.x, e.z, r + (e.u ? 0 : e.S.w / 2)); } for (const s of this.sorot) cap(this.vis.get(s.tim), s.x, s.z, s.r);
     const sonar = [], selam = []; for (const e of this.e.values()) { if (e.S.sonar) sonar.push(e); if (e.S.selam) { e.ketahuan = 0; selam.push(e); } } for (const s of selam) for (const e of sonar) if (this.musuh(e.o, s.o) && hypot(e.x - s.x, e.z - s.z) < e.S.sonar) s.ketahuan |= 1 << this.p[e.o].tim;
-    for (const id of this.ranjau.values()) { const m = this.e.get(id); if (!m) continue; m.ketahuan = 0; for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) for (const u of this.ember.get((m.x >> 1) + i + ((m.z >> 1) + j) * 256) || []) if ((u.t === 'tek' || u.S.sapu) && this.musuh(u.o, m.o) && hypot(u.x - m.x, u.z - m.z) < 4.5) m.ketahuan |= 1 << this.p[u.o].tim; } this.cekSamar();
+    for (const id of this.ranjau.values()) { const m = this.e.get(id); if (!m) continue; m.ketahuan = 0; for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) for (const u of this.ember.get((m.x >> 1) + i + ((m.z >> 1) + j) * 256) || []) if ((u.S.sapu || u.t === 'tek' && !m.S.apung) && this.musuh(u.o, m.o) && hypot(u.x - m.x, u.z - m.z) < 4.5) m.ketahuan |= 1 << this.p[u.o].tim; } this.cekSamar();
   }
 
   // ---------- sasaran dan tembakan ----------
@@ -150,7 +152,7 @@ export class Sim {
   kuasai(e, s) {
     if (!s || !this.rentan(s) || !this.musuh(e.o, s.o)) return; e.budak ||= []; if (e.budak.length >= e.S.kendali) this.bebaskan(this.e.get(e.budak[0])); s.tuan = e.id; e.budak.push(s.id); this.pindah(s, e.o); this.kejadian.push({ j: 'kuasai', a: s.id, b: e.id, x: s.x, z: s.z });
   }
-  pindah(s, o) { const lama = s.o; s.asal ??= lama; this.p[lama].milik[s.t]--; this.p[o].milik[s.t] = (this.p[o].milik[s.t] || 0) + 1; s.o = o; this.sifat(s); s.q = []; s.sas = s.balas = 0; s.macet = 0; s.p = { k: s.t === 'panen' ? 'panen' : 'diam' }; if (this.p[lama].warta.kuasa === undefined || this.p[lama].warta.kuasa < this.t) { this.p[lama].warta.kuasa = this.t + 8; this.lapor(lama, { j: 'dikuasai', t: s.t, x: s.x, z: s.z }); } }
+  pindah(s, o) { const lama = s.o; s.asal ??= lama; this.p[lama].milik[s.t]--; this.p[o].milik[s.t] = (this.p[o].milik[s.t] || 0) + 1; s.o = o; this.sifat(s); s.q = []; s.sas = s.balas = 0; s.macet = 0; s.p = { k: s.t === 'panen' ? 'panen' : 'diam' }; if (this.p[lama].warta.kuasa === undefined || this.p[lama].warta.kuasa < this.t) { this.p[lama].warta.kuasa = this.t + 8; this.lapor(lama, { j: 'dikuasai', t: gabung(s.t, s.n, this.p[lama].negara), x: s.x, z: s.z }); } }
   // Pengendalinya hilang atau melepasnya: unit pulang ke pemilik asal, kecuali pemiliknya sudah kalah.
   bebaskan(s) { if (!s?.tuan) return; const e = this.e.get(s.tuan); if (e?.budak) e.budak = e.budak.filter(i => i !== s.id); s.tuan = 0; if (this.e.has(s.id) && !this.p[s.asal].kalah) this.pindah(s, s.asal); this.kejadian.push({ j: 'lepas', a: s.id, x: s.x, z: s.z }); }
   putusKendali(e) { for (const i of e.budak || []) { const s = this.e.get(i); if (s) this.bebaskan(s); } e.budak = []; if (e.tuan) { const t = this.e.get(e.tuan); if (t?.budak) t.budak = t.budak.filter(i => i !== e.id); e.tuan = 0; } }
@@ -165,13 +167,15 @@ export class Sim {
     const S = e.S, A = this.pakai(e, s), a = atan2(x - e.x, z - e.z), putar = e.u ? (S.udara === 'heli' || S.tab === 'inf' ? 7 : 4) : 4.5; e.tr = putarKe(e.tr, a, putar * dt);
     if (e.u && (S.tab === 'inf' || S.udara) && !S.putar) e.r = e.tr; if (e.cd > 0 || abs(beda(a, e.tr)) > .16) return false;
     const w = A === S ? this.senjata(e) : A.w, W = SENJATA[w], E = A === S ? S.efek : null; let v = 1 + e.vet * .15; if (S.panas) { e.panas = e.panasDi === s?.id && this.t - e.nembak < 1.5 ? min(S.panas, e.panas + .15) : 1; e.panasDi = s?.id; v *= e.panas; } e.cd = A.jeda * this.jedaKhas(e, s) * (e.vet > 1 ? .8 : 1) * (e.semangat > this.t ? .7 : 1); e.nembak = this.t; e.beraksi = this.t; if (w === 'pikir') { this.kejadian.push({ j: 'tembak', a: e.id, s: s?.id || 0, w, x: e.x, z: e.z, X: x, Z: z, l: .1, m: 0 }); this.kuasai(e, s); return true; }
+    // Drone bunuh diri: hancur di tempat, ledakannya dari meledak().
+    if (S.sekali) { this.nanti.push({ t: this.t, f: () => { if (this.e.has(e.id)) this.hancur(e, null); } }); return true; }
     const L = s && (S.sebarDron || S.banyak) ? this.banyakSasaran(e, s, S.salvo || S.banyak) : null;
     for (let i = 0; i < (S.banyak && L ? L.length : S.salvo || 1); i++) { if (L) { s = L[i % L.length]; x = s.x; z = s.z; } const sebar = W.cakram ? (S.salvo ? 1.5 : .5) : 0, X = x + (this.rnd() - .5) * 2 * sebar, Z = z + (this.rnd() - .5) * 2 * sebar, d = hypot(X - e.x, Z - e.z), lama = d / W.v + (W.lengkung ? .5 : 0), mulai = i * (S.rapat || .22);
       this.pel.push({ t: this.t + mulai + lama, dmg: A.dmg * v, w, o: e.o, dari: e.rumah || e.id, ke: W.cakram ? 0 : s?.id || 0, x: X, z: Z, ...(E && { ef: E, dariX: e.x, dariZ: e.z, jauh: S.jarak + .5 }) }); this.kejadian.push({ j: 'tembak', a: e.rumah || e.id, s: W.cakram ? 0 : s?.id || 0, w, x: e.x, z: e.z, X, Z, l: lama, m: mulai }); }
     return true;
   }
   peluru() {
-    if (!this.pel.length) return; const sisa = []; for (const q of this.pel) { if (q.t > this.t) { sisa.push(q); continue; } const W = SENJATA[q.w]; if (TEPIS.has(q.w) && this.tangkis(q) || q.w === 'dron' && this.macetan?.length && this.dronMacet(q)) continue; if (q.ef?.k === 'zona') this.tambahZona(q.ef.z, q.x, q.z, q.ef.r, q.ef.l, q.ef.dmg, q.o);
+    if (!this.pel.length) return; const sisa = []; for (const q of this.pel) { if (q.t > this.t) { sisa.push(q); continue; } const W = SENJATA[q.w]; if (TEPIS.has(q.w) && this.tangkis(q) || q.w === 'dron' && this.macetan?.length && this.dronMacet(q)) continue; if (q.ef?.k === 'lubang') this.lubang(q); if (q.ef?.k === 'zona') this.tambahZona(q.ef.z, q.x, q.z, q.ef.r, q.ef.l, q.ef.dmg, q.o);
       if (W.cakram) this.ledakan(q.x, q.z, W.cakram, q.dmg, q.w, q.o, q.dari, false, q); else { const s = this.e.get(q.ke); if (s) { if (s.S.aps && (q.w === 'atgm' || q.w === 'hellfire' || q.w === 'asm') && !(s.apsSiap > this.t)) { s.apsSiap = this.t + 12; this.kejadian.push({ j: 'aps', a: s.id, x: s.x, z: s.z }); continue; } const n = q.dmg * kali(q.w, this.zirah(s)); this.sakiti(s, n, q.dari, q.o); if (q.ef) this.efekKena(q.ef, s, q, n); } else if (q.ke === 0) this.ledakan(q.x, q.z, .8, q.dmg * .7, q.w, q.o, q.dari); } } this.pel = sisa;
   }
   // Pertahanan titik menembak jatuh rudal dan peluru lawan yang akan kena di dekatnya, satu tiap jedaT detik.
@@ -194,12 +198,12 @@ export class Sim {
     if (s.hp <= 0) { if (a && this.musuh(a.o, s.o)) { a.xp += s.S.harga * (a.S.belajar || 1); const v = a.xp > a.S.harga * 6 ? 2 : a.xp > a.S.harga * 2.5 ? 1 : 0; if (a.u && v > a.vet) { a.vet = v; this.lapor(a.o, { j: 'naik', a: a.id, v }); } } if (o >= 0 && s.o >= 0 && this.musuh(o, s.o)) this.p[o].stat.bunuh++; this.hancur(s, o); if (a?.S.bangkit && s.u && s.S.tab === 'inf' && s.o >= 0 && this.musuh(a.o, s.o) && this.e.has(a.id)) this.bangkitkan(a, s); }
   }
   hancur(e, o) {
-    if (!this.e.delete(e.id)) return; this.kejadian.push({ j: 'mati', a: e.id, t: e.t, o: e.o, x: e.x, z: e.z, r: e.r, udara: e.terbang ? 1 : 0, ...(e.asal >= 0 && e.asal !== e.o && { n: e.asal }) });
+    if (!this.e.delete(e.id)) return; this.kejadian.push({ j: 'mati', a: e.id, t: e.t, o: e.o, x: e.x, z: e.z, r: e.r, udara: e.terbang ? 1 : 0, ...(e.o >= 0 && e.n !== this.p[e.o].negara && { n: e.n }) });
     if (e.o >= 0) { const p = this.p[e.o]; p.milik[e.t]--; if (!e.S.remeh) p.stat.rugi++; } if (e.u && e.pad) for (const id of e.pad) { const j = this.e.get(id); if (j && !j.terbang) this.hancur(j, o); } this.bersihkan(e); if (e.huni?.length) { if (e.terbang) { const l = e.huni; e.huni = []; for (const u of l) this.gugur(u); } else this.usir(e, .6); } if (e.S.meledak && e.o >= 0) this.meledak(e);
   }
   bersihkan(e) {
     this.putusKendali(e);
-    if (!e.u) { for (let j = 0; j < e.S.h; j++) for (let i = 0; i < e.S.w; i++) { const c = (e.cz + j) * this.n + e.cx + i; if (this.blok[c] === e.id) this.blok[c] = 0; if (e.S.remeh && e.t !== 'ranjau') { this.dinding[c] = 0; this.adaTembok--; if (this.pintu[c]) { this.pintu[c] = 0; this.adaPintu--; } } } if (e.t === 'ranjau') { this.ranjau.delete(e.cz * this.n + e.cx); return; } this.versi++; if (e.o >= 0) { this.hitungSambung(e.o); this.hitungListrik(e.o); } }
+    if (!e.u) { for (let j = 0; j < e.S.h; j++) for (let i = 0; i < e.S.w; i++) { const c = (e.cz + j) * this.n + e.cx + i; if (this.blok[c] === e.id) this.blok[c] = 0; if (e.S.remeh && !e.S.ranjau) { this.dinding[c] = 0; this.adaTembok--; if (this.pintu[c]) { this.pintu[c] = 0; this.adaPintu--; } } } if (e.S.ranjau) { this.ranjau.delete(e.cz * this.n + e.cx); return; } this.versi++; if (e.o >= 0) { this.hitungSambung(e.o); this.hitungListrik(e.o); } }
     else if (e.pangkalan) { const b = this.e.get(e.pangkalan); if (b?.pad) b.pad[e.slot] = 0; }
   }
 
@@ -211,7 +215,7 @@ export class Sim {
   gugur(u) { const p = this.p[u.o]; p.milik[u.t]--; p.stat.rugi++; for (const q of u.huni || []) this.gugur(q); u.huni &&= []; }
   alih(s, o) { const lama = s.o; if (lama === o) return; if (lama >= 0) this.p[lama].milik[s.t]--; s.o = o; s.rawat = false; if (o >= 0) this.p[o].milik[s.t] = (this.p[o].milik[s.t] || 0) + 1; this.sifat(s); this.kejadian.push({ j: 'ganti', a: s.id }); }
   huni(e, s) {
-    if (terisi(s) + ruang(e.S) > s.S.muat) { this.berikut(e); if (!(this.p[e.o].warta.penuh > this.t)) { this.p[e.o].warta.penuh = this.t + 4; this.lapor(e.o, { j: 'penuh', t: s.t, x: s.x, z: s.z }); } return; }
+    if (terisi(s) + ruang(e.S) > s.S.muat) { this.berikut(e); if (!(this.p[e.o].warta.penuh > this.t)) { this.p[e.o].warta.penuh = this.t + 4; this.lapor(e.o, { j: 'penuh', t: gabung(s.t, s.n, this.p[e.o].negara), x: s.x, z: s.z }); } return; }
     this.cabut(e); if (s.u) this.putusKendali(e); this.alih(s, e.o); this.e.delete(e.id); e.rumah = s.id; e.sas = 0; e.q = []; e.p = { k: 'diam' }; e.lebarRumah = s.u ? 0 : s.S.w; this.sifat(e); s.huni.push(e); if (s.u) this.cekBerangkat?.(s); this.kejadian.push({ j: 'masuk', a: e.id }); this.kejadian.push({ j: 'huni', x: s.x, z: s.z });
   }
   // Semua penghuni keluar. k: sisa nyawa mereka, kurang dari 1 kalau gedungnya runtuh.
@@ -233,11 +237,11 @@ export class Sim {
   }
   bisaPasang(o, t, x, z, longgar = 0) {
     const S = bangunan(t), n = this.n, jen = this.peta.jenis, remeh = !!S.remeh; if (!(x >= 2 && z >= 2 && x + S.w <= n - 2 && z + S.h <= n - 2)) return false;
-    for (let j = -longgar; j < S.h + longgar; j++) for (let i = -longgar; i < S.w + longgar; i++) { const c = (z + j) * n + x + i, dl = i >= 0 && j >= 0 && i < S.w && j < S.h; if (S.air ? dl ? jen[c] !== AIR || this.blok[c] : this.blok[c] : dl ? !this.lewat(c) || this.min[c] || jen[c] === JEMBATAN || this.ranjau.has(c) && this.p[this.e.get(this.ranjau.get(c))?.o]?.tim === this.p[o].tim : this.blok[c]) return false; }
+    for (let j = -longgar; j < S.h + longgar; j++) for (let i = -longgar; i < S.w + longgar; i++) { const c = (z + j) * n + x + i, dl = i >= 0 && j >= 0 && i < S.w && j < S.h; if (S.apung ? dl && (!this.laut[c] || jen[c] !== AIR || this.blok[c] || this.ranjau.has(c) && this.p[this.e.get(this.ranjau.get(c))?.o]?.tim === this.p[o].tim) || !dl && this.blok[c] : S.air ? dl ? jen[c] !== AIR || this.blok[c] : this.blok[c] : dl ? !this.lewat(c) || this.min[c] || jen[c] === JEMBATAN || this.ranjau.has(c) && this.p[this.e.get(this.ranjau.get(c))?.o]?.tim === this.p[o].tim : this.blok[c]) return false; }
     // Galangan harus menempel ke daratan yang bisa dilewati dan punya jalan keluar ke laut utama.
     if (S.air) { let pantai = false, laut = false; for (let j = -1; j <= S.h; j++) for (let i = -1; i <= S.w; i++) { const c = (z + j) * n + x + i; if ((i < 0 || i === S.w) && (j < 0 || j === S.h)) continue; if (this.darat[c] && jen[c] !== JEMBATAN) pantai = true; if (this.laut[c]) laut = true; } if (!pantai || !laut) return false; }
     if (S.pesisir) { let air = false; for (let j = -S.pesisir; j < S.h + S.pesisir && !air; j++) for (let i = -S.pesisir; i < S.w + S.pesisir; i++) if (this.dalam(x + i, z + j) && jen[(z + j) * n + x + i] === AIR) { air = true; break; } if (!air) return false; }
-    let dekat = false; for (const e of this.e.values()) { if (!e.u) { if (S.tempel ? e.o === o && S.tempel.includes(e.t) && !dekat : (e.o === o || this.opsi.sekutuBangun && this.sekutu(o, e.o)) && !e.S.netral && !e.S.remeh && !dekat) { if (S.tempel) { dekat = celah(e.cx, e.cz, e.S.w, e.S.h, x, z, S.w, S.h) === 0; continue; } const dx = max(e.cx - (x + S.w), x - (e.cx + e.S.w), 0), dz = max(e.cz - (z + S.h), z - (e.cz + e.S.h), 0); if (max(dx, dz) <= (S.air ? 11 : remeh ? 8 : 4)) dekat = true; } } else if (!e.terbang && e.x > x - .2 && e.z > z - .2 && e.x < x + S.w + .2 && e.z < z + S.h + .2 && e.o !== o) return false; }
+    let dekat = false; for (const e of this.e.values()) { if (!e.u) { if (S.tempel ? e.o === o && S.tempel.includes(e.t) && !dekat : (e.o === o || this.opsi.sekutuBangun && this.sekutu(o, e.o)) && !e.S.netral && !e.S.remeh && !dekat) { if (S.tempel) { dekat = celah(e.cx, e.cz, e.S.w, e.S.h, x, z, S.w, S.h) === 0; continue; } const dx = max(e.cx - (x + S.w), x - (e.cx + e.S.w), 0), dz = max(e.cz - (z + S.h), z - (e.cz + e.S.h), 0); if (max(dx, dz) <= (S.apung ? 14 : S.air ? 11 : remeh ? 8 : 4)) dekat = true; } } else if (!e.terbang && e.x > x - .2 && e.z > z - .2 && e.x < x + S.w + .2 && e.z < z + S.h + .2 && e.o !== o) return false; }
     return dekat;
   }
 
@@ -246,16 +250,16 @@ export class Sim {
   produksi(p, dt) {
     const lambat = this.kurang(p.no) ? .5 : 1;
     for (const tab of ['bld', 'def']) {
-      const a = p.antre[tab], it = a[0]; if (!it || it.tahan || it.siap) continue; const S = apa(p.negara, it.t); if (!this.boleh(p.no, it.t)) { p.uang += it.bayar; a.shift(); continue; }
-      this.cicil(p, it, S, dt * lambat * (1 + .35 * (min(4, p.milik.markas || 1) - 1)) * (p.mod.cepatBld || 1) * (1 + (p.negeri?.cepat[tab] || 0))); if (it.maju >= 1) { it.siap = true; this.lapor(p.no, { j: 'siap', t: it.t }); }
+      const a = p.antre[tab], it = a[0]; if (!it || it.tahan || it.siap) continue; const S = apa(it.n || p.negara, it.t); if (!this.boleh(p.no, it.t, it.n)) { p.uang += it.bayar; a.shift(); continue; }
+      this.cicil(p, it, S, dt * lambat * (1 + .35 * (min(4, p.milik.markas || 1) - 1)) * (p.mod.cepatBld || 1) * (1 + (p.negeri?.cepat[tab] || 0))); if (it.maju >= 1) { it.siap = true; this.lapor(p.no, { j: 'siap', t: gabung(it.t, it.n) }); }
     }
-    if (p.antre.riset.length) this.langkahRiset(p, dt); if (!p.antre.inf.length && !p.antre.veh.length && !p.antre.laut.length) return; const bebas = {}; for (const e of this.e.values()) if (e.o === p.no && !e.u && (e.t === 'barak' || e.t === 'pabrik' || e.t === 'lanud' || e.t === 'galangan')) { const l = bebas[e.t] ||= []; p.utama[e.t] === e.id ? l.unshift(e) : l.push(e); }
+    if (p.antre.riset.length) this.langkahRiset(p, dt); if (!p.antre.inf.length && !p.antre.veh.length && !p.antre.laut.length) return; const bebas = {}; for (const e of this.e.values()) if (e.o === p.no && !e.u && PABRIK.includes(e.t)) { const l = bebas[e.t] ||= []; p.utama[e.t] === e.id ? l.unshift(e) : l.push(e); }
     for (const tab of ['inf', 'veh', 'laut']) {
       const a = p.antre[tab]; if (!a.length) continue; const sibuk = new Set();
-      for (let i = 0; i < a.length; i++) { const it = a[i]; if (!this.boleh(p.no, it.t)) { p.uang += it.bayar; a.splice(i--, 1); continue; } if (it.di) { const b = this.e.get(it.di); if (!b || b.o !== p.no || b.t !== pabrikDari(apa(p.negara, it.t)) || sibuk.has(it.di)) it.di = 0; else sibuk.add(it.di); } }
+      for (let i = 0; i < a.length; i++) { const it = a[i]; if (!this.boleh(p.no, it.t, it.n)) { p.uang += it.bayar; a.splice(i--, 1); continue; } if (it.di) { const b = this.e.get(it.di); if (!b || b.o !== p.no || b.t !== pabrikDari(apa(it.n || p.negara, it.t)) || sibuk.has(it.di)) it.di = 0; else sibuk.add(it.di); } }
       for (const it of [...a]) {
-        const S = apa(p.negara, it.t); if (!it.di) { if (it.tahan) continue; const b = (bebas[pabrikDari(S)] || []).find(q => !sibuk.has(q.id)); if (!b) continue; it.di = b.id; sibuk.add(b.id); } if (it.tahan) continue;
-        if (it.maju < 1) this.cicil(p, it, S, dt * lambat * (1 + (this.e.get(it.di).sb || 0)) * (1 + (p.negeri?.cepat[tab] || 0)) * (tab === 'inf' ? p.mod.cepatInf || 1 : (p.mod.cepatVeh || 1) * (S.udara ? p.mod.cepatUdara || 1 : 1))); if (it.maju >= 1 && this.keluar(p, it.t, this.e.get(it.di))) { a.splice(a.indexOf(it), 1); this.lapor(p.no, { j: 'jadi', t: it.t }); }
+        const S = apa(it.n || p.negara, it.t); if (!it.di) { if (it.tahan) continue; const b = (bebas[pabrikDari(S)] || []).find(q => !sibuk.has(q.id)); if (!b) continue; it.di = b.id; sibuk.add(b.id); } if (it.tahan) continue;
+        if (it.maju < 1) this.cicil(p, it, S, dt * lambat * (1 + (this.e.get(it.di).sb || 0)) * (1 + (p.negeri?.cepat[tab] || 0)) * (tab === 'inf' ? p.mod.cepatInf || 1 : (p.mod.cepatVeh || 1) * (S.udara ? p.mod.cepatUdara || 1 : 1))); if (it.maju >= 1 && this.keluar(p, it.t, this.e.get(it.di), it.n)) { a.splice(a.indexOf(it), 1); this.lapor(p.no, { j: 'jadi', t: gabung(it.t, it.n) }); }
       }
     }
   }
@@ -263,18 +267,18 @@ export class Sim {
   cicil(p, it, S, dt) { const d = min(1 - it.maju, dt / S.waktu), b = S.harga * (1 - (p.negeri?.murah[S.tab] || 0)) * d; if (p.uang < b) { it.kosong = true; if (!(p.warta.dana > this.t)) { p.warta.dana = this.t + 20; this.lapor(p.no, { j: 'dana' }); } return; } it.kosong = false; p.uang -= b; it.bayar += b; it.maju += d; if (it.maju > .9999) it.maju = 1; }
   // Bangunan utama yang dipilih pemain: semua unit keluar dari situ. Tanpa itu, tiap unit keluar dari tempat ia dirakit.
   pabrikUtama(o, t, dari = null) { const b = this.e.get(this.p[o].utama[t]); if (b && b.o === o && b.t === t) return b; if (dari) return dari; for (const e of this.e.values()) if (e.o === o && e.t === t) return e; return null; }
-  keluar(p, t, dari) {
-    const S = unit(p.negara, t), b = this.pabrikUtama(p.no, pabrikDari(S), dari); if (!b) return false; let e;
-    if (S.udara === 'jet') { const k = this.bebasPad(p.no); if (k) { const [x, z] = this.padPos(...k); e = this.tambahUnit(t, p.no, x, z, 0); this.parkir(e, ...k); return true; } if (!(p.warta.pad > this.t)) { p.warta.pad = this.t + 25; this.lapor(p.no, { j: 'pad' }); } return false; }
-    if (S.udara) { e = this.tambahUnit(t, p.no, b.x, b.z + 1, 0); }
-    else if (S.laut) { const c = this.petakKosong(b.x, b.z, 14, (x, z) => ![...this.e.values()].some(u => u.u && u.S.laut && hypot(u.x - x - .5, u.z - z - .5) < 1.2), 1) || this.petakKosong(b.x, b.z, 14, null, 1); if (!c) return false; e = this.tambahUnit(t, p.no, c[0] + .5, c[1] + .5, atan2(c[0] - b.x, c[1] - b.z)); if (b.titik) this.perintahGerak([e], ...b.titik); return true; }
-    else { const c = this.petakKosong(b.x, b.cz + b.S.h, 8, (x, z) => z >= b.cz + b.S.h || x < b.cx || x >= b.cx + b.S.w); if (!c) return false; e = this.tambahUnit(t, p.no, c[0] + .5, c[1] + .5, 0); }
+  keluar(p, t, dari, n = '') {
+    const S = unit(n || p.negara, t), b = this.pabrikUtama(p.no, pabrikDari(S), dari); if (!b) return false; let e;
+    if (S.udara === 'jet') { const k = this.bebasPad(p.no); if (k) { const [x, z] = this.padPos(...k); e = this.tambahUnit(t, p.no, x, z, 0, n); this.parkir(e, ...k); return true; } if (!(p.warta.pad > this.t)) { p.warta.pad = this.t + 25; this.lapor(p.no, { j: 'pad' }); } return false; }
+    if (S.udara) { e = this.tambahUnit(t, p.no, b.x, b.z + 1, 0, n); }
+    else if (S.laut) { const c = this.petakKosong(b.x, b.z, 14, (x, z) => ![...this.e.values()].some(u => u.u && u.S.laut && hypot(u.x - x - .5, u.z - z - .5) < 1.2), 1) || this.petakKosong(b.x, b.z, 14, null, 1); if (!c) return false; e = this.tambahUnit(t, p.no, c[0] + .5, c[1] + .5, atan2(c[0] - b.x, c[1] - b.z), n); if (b.titik) this.perintahGerak([e], ...b.titik); return true; }
+    else { const c = this.petakKosong(b.x, b.cz + b.S.h, 8, (x, z) => z >= b.cz + b.S.h || x < b.cx || x >= b.cx + b.S.w); if (!c) return false; e = this.tambahUnit(t, p.no, c[0] + .5, c[1] + .5, 0, n); if (S.raksasa && t === 'titan') this.lapor(-1, { j: 'raksasa', o: p.no, t: gabung(t, e.n) }); }
     if (t === 'panen') return true; const k = b.titik || [b.x + (this.rnd() - .5) * 3, b.cz + b.S.h + 2.5 + this.rnd() * 1.5]; this.perintahGerak([e], k[0], k[1], S.udara || !b.titik ? 'gerak' : 'gerak'); return true;
   }
 
   // ---------- unit ----------
   gerakUnit(e, dt) {
-    e.cd -= dt; e.pindai -= dt; e.jln = false; const S = e.S;
+    e.cd -= dt; e.pindai -= dt; e.jln = false; const S = e.S; if (e.lompat) return this.langkahLompat(e);
     if (S.udara === 'jet') return this.gerakJet(e, dt);
     if (S.lubang && e.huni.length) this.isiTembak(e, dt, null); if (S.udara && !e.terbang && e.p.k !== 'darat' && e.p.k !== 'turun') { e.terbang = true; e.kemas = this.t + .7; }
     const p = e.p; let s = null;
@@ -296,7 +300,7 @@ export class Sim {
         if (!this.bisa(e, s)) { this.berikut(e); break; } const d = this.jarakKe(e, s); if (S.min && d < S.min) { this.mundur(e, s, dt); break; } if (d > this.raih(e, s) * .97) { this.menuju(e, s.x, s.z, dt, s); this.luruskan(e, dt); } else { this.tembak(e, s, s.x, s.z, dt); if (S.putar) this.putari(e, s.x, s.z, S.jarak * .7, dt); } break; }
       case 'paksa': { const d = hypot(p.x - e.x, p.z - e.z); if (p.pohon && this.peta.jenis[p.pohon] !== HUTAN) { this.berikut(e); break; } if (!S.w || kali(S.w, 'bangunan') === 0) { this.berikut(e); break; } if (d > S.jarak) this.menuju(e, p.x, p.z, dt); else if (!S.min || d >= S.min) this.tembak(e, null, p.x, p.z, dt); break; }
       case 'rebut': { s = this.e.get(p.id); if (!s || s.u) { this.berikut(e); break; } if (this.jarakKe(e, s) > .95) { this.menuju(e, s.x, s.z, dt, s); break; } this.rebut(e, s); return; }
-      case 'huni': { s = this.e.get(p.id); if (!this.bisaHuni(e, s) || e.macet > 12) { this.berikut(e); break; } if (s.S.bawa) { this.naik(e, s, dt); if (!this.e.has(e.id)) return; break; } if (this.jarakKe(e, s) > (s.u ? 1.15 : .95)) { this.menuju(e, s.x, s.z, dt, s); break; } this.huni(e, s); return; }
+      case 'huni': { s = this.e.get(p.id); if (!this.bisaHuni(e, s) || e.macet > 12) { this.berikut(e); break; } if (s.S.bawa) { this.naik(e, s, dt); if (!this.e.has(e.id)) return; break; } if (this.jarakKe(e, s) > (s.u ? max(1.15, s.S.rad + .55) : .95)) { this.menuju(e, s.x, s.z, dt, s); break; } this.huni(e, s); return; }
       case 'jembatan': this.perbaikiJembatan(e, p, dt); break;
       case 'darat': this.mendarat(e, p, dt); break; case 'turun': this.turunkan(e, p, dt); break;
       case 'ikut': { s = this.e.get(p.id); if (!s) { this.berikut(e); break; } if (this.jarakKe(e, s) > 2.2) this.menuju(e, s.x, s.z, dt, s); const m = this.sasaranDekat(e, S.jarak); if (m) this.tembak(e, m, m.x, m.z, dt); break; }
@@ -307,10 +311,11 @@ export class Sim {
     if (!e.jln) e.macet = 0;
   }
   // Sejauh mana unit yang menganggur mendatangi lawan. Artileri, yang bertahan di karung pasir, dan jet hanya menembak dari tempatnya.
-  waspada(e) { const S = e.S; return S.min || e.tanam || S.udara === 'jet' ? S.jarak : S.w === 'pikir' ? S.jarak + 2 : max(S.jarak + 4, S.lihat); }
+  // rabun: penjaga di misi menyusup hanya menyadari yang masuk lingkar pandangnya.
+  waspada(e) { const S = e.S; return e.rabun || S.min || e.tanam || S.udara === 'jet' ? S.jarak : S.w === 'pikir' ? S.jarak + 2 : max(S.jarak + 4, S.lihat); }
   // Yang diserang memanggil penjaganya dan kawan yang menganggur di dekatnya.
   panggil(s, a) {
-    let n = 0; for (const e of this.e.values()) { if (!e.u || !e.S.w || e === s) continue; const p = e.p, jaga = p.k === 'jaga' && this.sekutu(e.o, s.o) && (p.id === s.id || hypot(p.x - s.x, p.z - s.z) < 10); if (!jaga && !(p.k === 'diam' && e.o === s.o && !e.sas && !e.tanam && !e.S.min && e.S.udara !== 'jet' && hypot(e.x - s.x, e.z - s.z) < 8)) continue; if (!this.bisa(e, a) || !this.terlihat(e.o, a)) continue; e.balas = a.id; if (jaga) n++; }
+    let n = 0; for (const e of this.e.values()) { if (!e.u || !e.S.w || e === s || e.rabun) continue; const p = e.p, jaga = p.k === 'jaga' && this.sekutu(e.o, s.o) && (p.id === s.id || hypot(p.x - s.x, p.z - s.z) < 10); if (!jaga && !(p.k === 'diam' && e.o === s.o && !e.sas && !e.tanam && !e.S.min && e.S.udara !== 'jet' && hypot(e.x - s.x, e.z - s.z) < 8)) continue; if (!this.bisa(e, a) || !this.terlihat(e.o, a)) continue; e.balas = a.id; if (jaga) n++; }
     const W = this.p[s.o].warta; if (n && !(W.bela > this.t)) { W.bela = this.t + 12; this.lapor(s.o, { j: 'bela', x: s.x, z: s.z, n }); }
   }
   sasaranDekat(e, R) { if (!e.S.w) return null; let s = this.e.get(e.sas); if (s && (!this.musuh(e.o, s.o) || !this.bisa(e, s) || this.jarakKe(e, s) > R + this.raih(e, s) - e.S.jarak || e.S.min && this.jarakKe(e, s) < e.S.min || !this.terlihat(e.o, s))) s = null; if (e.pindai <= 0) { e.pindai = .35 + this.rnd() * .15; s = this.e.get(this.cari(e, R)) || null; } e.sas = s?.id || 0; return s; }
@@ -356,8 +361,13 @@ export class Sim {
   rebut(e, s) {
     if (s.S.netral && s.huni || s.S.wilayah || s.S.remeh) { this.berikut(e); return; }
     if (s.o >= 0 && this.sekutu(e.o, s.o)) { if (s.hp >= s.maks) { this.berikut(e); return; } s.hp = s.maks; this.kejadian.push({ j: 'pulih', x: s.x, z: s.z }); }
-    else { const lama = s.o; if (lama >= 0) { this.p[lama].milik[s.t]--; this.lapor(lama, { j: 'direbut', t: s.t, x: s.x, z: s.z }); if (s.pad) { for (const id of s.pad) { const j = this.e.get(id); if (j && !j.terbang) this.hancur(j, e.o); else if (j) j.pangkalan = 0; } s.pad.fill(0); } if (s.huni?.length) this.usir(s); this.putusKendali(s); s.asal ??= lama; } s.o = e.o; s.rawat = false; s.titik = null; const p = this.p[e.o]; p.milik[s.t] = (p.milik[s.t] || 0) + 1; this.sifat(s); this.hitungSambung(e.o); this.hitungListrik(e.o); if (lama >= 0) { this.hitungSambung(lama); this.hitungListrik(lama); } this.lapor(e.o, { j: 'merebut', t: s.t, x: s.x, z: s.z }); this.kejadian.push({ j: 'ganti', a: s.id }); }
+    else { const lama = s.o; if (lama >= 0) { this.p[lama].milik[s.t]--; this.lapor(lama, { j: 'direbut', t: s.t, x: s.x, z: s.z }); if (s.pad) { for (const id of s.pad) { const j = this.e.get(id); if (j && !j.terbang) this.hancur(j, e.o); else if (j) j.pangkalan = 0; } s.pad.fill(0); } if (s.huni?.length) this.usir(s); this.putusKendali(s); s.asal ??= lama; } s.o = e.o; s.rawat = false; s.titik = null; const p = this.p[e.o]; p.milik[s.t] = (p.milik[s.t] || 0) + 1; this.sifat(s); this.hitungSambung(e.o); this.hitungListrik(e.o); if (lama >= 0) { this.hitungSambung(lama); this.hitungListrik(lama); } this.lapor(e.o, { j: 'merebut', t: s.t, x: s.x, z: s.z }); this.siapkanJurus(e.o, s.t); if (lama >= 0) this.curi(e.o, s, lama); this.kejadian.push({ j: 'ganti', a: s.id }); }
     this.putusKendali(e); this.e.delete(e.id); this.p[e.o].milik[e.t]--; this.kejadian.push({ j: 'masuk', a: e.id });
+  }
+  // Bangunan rebutan memberi teknologi pembuatnya, dan tetap dimiliki walaupun bangunannya hilang lagi. Pusat riset memberi semua riset lawan yang sudah selesai.
+  curi(o, s, lama = -1) {
+    const p = this.p[o], k = TEKNO[s.t], n = s.n; if (k && n && n !== p.negara && !p.curi[n]?.has(k)) { (p.curi[n] ||= new Set()).add(k); this.lapor(o, { j: 'curi', n, k }); }
+    if (s.t !== 'lab' || lama < 0) return; const l = [...this.p[lama].riset].filter(r => !p.riset.has(r)); if (!l.length) return; for (const r of l) p.riset.add(r); p.antre.riset = p.antre.riset.filter(q => { if (!p.riset.has(q.t)) return true; p.uang += q.bayar; return false; }); this.segarkanSifat(p); this.hitungListrik(o); this.lapor(o, { j: 'cuririset', n: l.length });
   }
   // ---------- truk tambang ----------
   panen(e, dt) {
@@ -397,6 +407,7 @@ export class Sim {
       case 'serang': if (!s || !m.paksa && this.sekutu(o, s.o) || !this.terlihat(o, s) && s.u) break; for (const b of bs) if (b !== s) { b.tuju = { id: s.id, paksa: m.paksa ? 1 : 0 }; b.sas = 0; } for (const e of us) { if (e.t === 'tek' && !s.u && !(s.S.netral && s.huni)) beri(e, { k: 'rebut', id: s.id }); else if (this.bisa(e, s) || m.paksa && e.S.w || e.S.c4 && !s.u) beri(e, { k: 'serang', id: s.id, paksa: m.paksa ? 1 : 0 }); else if (!m.a && !e.S.kendali) this.perintahGerak([e], s.x, s.z, 'gerak'); } break;
       case 'huni': { const l = us.filter(e => this.bisaHuni(e, s)); for (const e of l) beri(e, { k: 'huni', id: s.id }); if (l.length && s.S.bawa && s.o === o && !m.a) this.jemput(s, l); break; }
       case 'tanam': { const l = us.filter(e => e.S.gali), semua = l.every(e => e.tanam); for (const e of l) if (semua) this.cabut(e); else this.tanam(e); break; }
+      case 'jago': for (const e of us) if (e.S.jago) this.jago(e, titik ? x : e.x, titik ? z : e.z); break;
       case 'riset': case 'batalriset': case 'doktrin': this.perintahRiset(p, m); break;
       case 'alatjembatan': if (Number.isInteger(m.n) && this.jembatan[m.n]) this.alatJembatan(o, m.n); break;
       case 'jembatan': if (Number.isInteger(m.n) && this.perluPerbaikan(m.n)) for (const e of us) if (e.t === 'tek' || e.t === 'mcv') beri(e, { k: 'jembatan', n: m.n, x: this.jembatan[m.n].x, z: this.jembatan[m.n].z }); break;
@@ -414,25 +425,32 @@ export class Sim {
       case 'bengkel': if (s?.t === 'galangan' && this.sekutu(o, s.o)) this.perintahGerak(us.filter(e => e.S.laut), s.x, s.z, 'gerak', !!m.a); if (s?.t === 'bengkel' && this.sekutu(o, s.o)) for (const e of us) if (e.S.tab === 'veh' && !e.S.udara) beri(e, { k: 'bengkel', id: s.id }); break;
       case 'pulang': { const l = s?.pad && s.o === o ? s : null; for (const e of us) if (e.S.udara === 'jet') { let pindah = 0; if (l && e.pangkalan !== l.id) { const k = l.pad.indexOf(0); if (k >= 0) { this.parkir(e, l, k); pindah = 1; } else this.lapor(o, { j: 'pad' }); } e.q = []; if (e.terbang) e.p = { k: 'pulang' }; else if (pindah) { const b = this.landasan(l); e.p = { k: 'gerak', x: min(max(b.x - sin(b.r) * 5, 2), this.n - 2), z: min(max(b.z - cos(b.r) * 5, 2), this.n - 2), putar: 7.5 }; e.amu = max(1, e.amu); if (e.S.vtol) { e.terbang = true; e.v = 0; } else { e.terbang = true; e.lurus = this.t + .5; e.v = 3; } } } break; }
       case 'buka': for (const e of us) if (e.t === 'mcv') this.bukaMarkas(e); else if (e.huni?.length) { if (e.S.bawa || m.a) beri(e, { k: 'turun' }); else this.usir(e); } if (s?.huni?.length && s.o === o) this.usir(s); if (this.opsi.lipat && s && !s.u && s.t === 'markas' && s.o === o) this.lipat(s); break;
-      case 'bikin': { if (typeof m.b !== 'string' || !(Object.hasOwn(PERAN, m.b) || Object.hasOwn(BANGUNAN, m.b))) break; const S = apa(p.negara, m.b); if (!this.boleh(o, m.b)) break; const a = p.antre[S.tab]; if (S.tab === 'bld' || S.tab === 'def') { if (a.length) { if (a[0].t === m.b && a[0].tahan) a[0].tahan = false; break; } if (this.penuh(o, m.b)) break; a.push({ t: m.b, maju: 0, bayar: 0 }); } else { const d = a.find(i => i.t === m.b && i.tahan); if (d) { d.tahan = false; break; } for (let i = 0; i < (m.n === 5 ? 5 : 1); i++) if (a.length < 40 && !this.penuh(o, m.b)) a.push({ t: m.b, maju: 0, bayar: 0 }); } break; }
-      case 'batal': { if (typeof m.b !== 'string' || !(Object.hasOwn(PERAN, m.b) || Object.hasOwn(BANGUNAN, m.b))) break; const a = p.antre[apa(p.negara, m.b).tab]; if (!a) break; let i = a.length - 1; while (i >= 0 && a[i].t !== m.b) i--; if (i < 0) break; if (!a[i].tahan && !a[i].siap && a[i].maju > 0) a[i].tahan = true; else { p.uang += a[i].bayar; a.splice(i, 1); } break; }
-      case 'pasang': { if (!Number.isInteger(x) || !Number.isInteger(z) || typeof m.b !== 'string' || !Object.hasOwn(BANGUNAN, m.b)) break; const a = p.antre[BANGUNAN[m.b].tab]; if (!a?.[0]?.siap || a[0].t !== m.b) break; const S = bangunan(m.b); if (!this.bisaPasang(o, m.b, x, z) && !S.garis) { this.lapor(o, { j: 'takbisa' }); break; }
-        if (S.garis) { let n = 0; const harga = S.harga * (1 - (p.negeri?.murah.def || 0)); for (const q of [[x, z], ...(Array.isArray(m.l) ? m.l.slice(0, S.garis - 1) : [])]) { if (!Array.isArray(q) || !Number.isInteger(q[0]) || !Number.isInteger(q[1]) || !this.bisaPasang(o, m.b, q[0], q[1])) continue; if (n && p.uang < harga) { this.lapor(o, { j: 'dana' }); break; } if (n) p.uang -= harga; n++; this.pasang(o, m.b, q[0], q[1]); } if (!n) { this.lapor(o, { j: 'takbisa' }); break; } a.shift(); break; }
-        a.shift(); this.pasang(o, m.b, x, z); break; }
+      case 'bikin': { const q = this.uraikan(o, m.b); if (!q) break; const [t, n, S] = q; if (!this.boleh(o, t, n)) break; const a = p.antre[S.tab], baru = () => ({ t, ...(n && { n }), maju: 0, bayar: 0 }), sama = i => i.t === t && (i.n || '') === n; if (S.tab === 'bld' || S.tab === 'def') { if (a.length) { if (sama(a[0]) && a[0].tahan) a[0].tahan = false; break; } if (this.penuh(o, t, n)) break; a.push(baru()); } else { const d = a.find(i => sama(i) && i.tahan); if (d) { d.tahan = false; break; } for (let i = 0; i < (m.n === 5 ? 5 : 1); i++) if (a.length < 40 && !this.penuh(o, t, n)) a.push(baru()); } break; }
+      case 'batal': { const q = this.uraikan(o, m.b), a = q && p.antre[q[2].tab]; if (!a) break; let i = a.length - 1; while (i >= 0 && (a[i].t !== q[0] || (a[i].n || '') !== q[1])) i--; if (i < 0) break; if (!a[i].tahan && !a[i].siap && a[i].maju > 0) a[i].tahan = true; else { p.uang += a[i].bayar; a.splice(i, 1); } break; }
+      case 'pasang': { if (!Number.isInteger(x) || !Number.isInteger(z) || !this.uraikan(o, m.b)) break; const [t, n, S] = this.uraikan(o, m.b), a = p.antre[S.tab]; if (!BANGUNAN[t] || !a?.[0]?.siap || a[0].t !== t || (a[0].n || '') !== n) break; if (!this.bisaPasang(o, t, x, z) && !S.garis) { this.lapor(o, { j: 'takbisa' }); break; }
+        if (S.garis) { let j = 0; const harga = S.harga * (1 - (p.negeri?.murah.def || 0)); for (const q of [[x, z], ...(Array.isArray(m.l) ? m.l.slice(0, S.garis - 1) : [])]) { if (!Array.isArray(q) || !Number.isInteger(q[0]) || !Number.isInteger(q[1]) || !this.bisaPasang(o, t, q[0], q[1])) continue; if (j && p.uang < harga) { this.lapor(o, { j: 'dana' }); break; } if (j) p.uang -= harga; j++; this.pasang(o, t, q[0], q[1], n); } if (!j) { this.lapor(o, { j: 'takbisa' }); break; } a.shift(); break; }
+        a.shift(); this.pasang(o, t, x, z, n); break; }
       case 'perbaiki': if (s && !s.u && s.o === o) s.rawat = !s.rawat && s.hp < s.maks; break;
       case 'jual': if (s && !s.u && s.o === o && !s.S.netral) { if (s.t === 'markas' && p.kalah) break; p.uang += round(s.S.harga * .5 * s.hp / s.maks); this.e.delete(s.id); p.milik[s.t]--; for (const id of s.pad || []) { const j = this.e.get(id); if (j) { j.pangkalan = 0; if (!j.terbang) { j.terbang = true; j.fase = 0; j.v = 2; } j.p = { k: 'pulang' }; } } this.bersihkan(s); if (s.huni?.length) this.usir(s); this.kejadian.push({ j: 'jual', a: s.id, t: s.t, x: s.x, z: s.z }); if (s.t === 'markas' || s.S.harga >= 1000) for (let i = 0; i < 3; i++) this.tambahUnit('inf', o, s.x + i * .5 - .5, s.z); } break;
-      case 'titik': if (s && !s.u && s.o === o && titik && ['barak', 'pabrik', 'lanud', 'galangan'].includes(s.t)) s.titik = [x, z]; break;
-      case 'utama': if (s && !s.u && s.o === o && ['barak', 'pabrik', 'lanud', 'galangan'].includes(s.t)) p.utama[s.t] = p.utama[s.t] === s.id ? 0 : s.id; break;
+      case 'titik': if (s && !s.u && s.o === o && titik && PABRIK.includes(s.t)) s.titik = [x, z]; break;
+      case 'utama': if (s && !s.u && s.o === o && [...PABRIK, 'silo'].includes(s.t)) p.utama[s.t] = p.utama[s.t] === s.id ? 0 : s.id; break;
       case 'jurus': if (titik && typeof m.j === 'string' && Object.hasOwn(JURUS, m.j)) this.jurus(o, m.j, x, z); break;
+      case 'kirimuang': case 'beri': case 'minta': case 'jawab': this.perintahBantu(o, m, us, titik); break;
       case 'suar': if (titik && !(p.suarLagi > this.t)) { p.suarLagi = this.t + 1; for (const q of this.p) if (q.tim === p.tim) this.lapor(q.no, { j: 'suar', x, z, o }); } break;
       case 'menyerah': this.kalahkan(p); this.cekMenang(); break;
     }
   }
-  pasang(o, t, x, z) { const e = this.tambahBangunan(t, o, x, z); if (t === 'silo') this.lapor(-1, { j: 'fasilitas', o, x: e.x, z: e.z }); this.kejadian.push({ j: 'pasang', x: e.x, z: e.z }); if (t === 'kilang') { const m = this.cariMineral(e), n = this.n, [X, Z, r] = this.dok({ x: m < 0 ? e.x : m % n, z: m < 0 ? 1e4 : m / n, p: {}, S: apa(this.p[o].negara, 'panen') }, e), c = this.petakKosong(X, Z, 8); if (c) this.tambahUnit('panen', o, c[0] + .5, c[1] + .5, r + PI); } for (const [j, J] of Object.entries(JURUS)) if (J.syarat === t && !this.p[o].jurus[j]) this.p[o].jurus[j] = this.t + jurusDari(this.p[o].negara, j, this.p[o].jenderal).jeda * (j === 'rudal' ? 1 : .4); return e; }
-  bukaMarkas(e) { const x = round(e.x - 2), z = round(e.z - 2), n = this.n; for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const c = (z + j) * n + x + i; if (!this.dalam(x + i, z + j) || !this.lewat(c) || this.min[c]) { this.lapor(e.o, { j: 'takbisa' }); return false; } } this.putusKendali(e); this.e.delete(e.id); this.p[e.o].milik.mcv--; this.kejadian.push({ j: 'masuk', a: e.id }); const b = this.pasang(e.o, 'markas', x, z); b.hp = max(200, b.maks * e.hp / e.maks); return b; }
-  lipat(s) { this.e.delete(s.id); const p = this.p[s.o]; p.milik.markas--; this.bersihkan(s); this.kejadian.push({ j: 'jual', a: s.id, t: s.t, x: s.x, z: s.z }); const e = this.tambahUnit('mcv', s.o, s.x, s.z); e.hp = e.maks * s.hp / s.maks; }
+  // 'mbt@ru' jadi [jenis, negara, nilai]. Negara sendiri ditulis kosong.
+  uraikan(o, b) { if (typeof b !== 'string') return null; let [t, n] = pecah(b); if (!(Object.hasOwn(PERAN, t) || Object.hasOwn(BANGUNAN, t)) || n && !Object.hasOwn(NEGARA, n)) return null; if (n === this.p[o].negara) n = ''; return [t, n, apa(n || this.p[o].negara, t)]; }
+  // Superweapon mengikuti pembuat fasilitasnya. Kalau punya beberapa, yang dijadikan utama yang dipakai.
+  siloDari(o) { const u = this.e.get(this.p[o].utama.silo); if (u?.t === 'silo' && u.o === o) return u; for (const e of this.e.values()) if (e.t === 'silo' && e.o === o) return e; return null; }
+  jurusNeg(o, j) { return j === 'rudal' && this.siloDari(o)?.n || this.p[o].negara; }
+  siapkanJurus(o, t) { const p = this.p[o]; for (const [j, J] of Object.entries(JURUS)) if (J.syarat === t && !p.jurus[j]) p.jurus[j] = this.t + jurusDari(this.jurusNeg(o, j), j, p.jenderal).jeda * (j === 'rudal' ? 1 : .4); }
+  pasang(o, t, x, z, n = '') { const e = this.tambahBangunan(t, o, x, z, n); if (t === 'silo') this.lapor(-1, { j: 'fasilitas', o, x: e.x, z: e.z, n: e.n }); this.kejadian.push({ j: 'pasang', x: e.x, z: e.z }); if (t === 'kilang') { const m = this.cariMineral(e), N = this.n, [X, Z, r] = this.dok({ x: m < 0 ? e.x : m % N, z: m < 0 ? 1e4 : m / N, p: {}, S: apa(e.n, 'panen') }, e), c = this.petakKosong(X, Z, 8); if (c) this.tambahUnit('panen', o, c[0] + .5, c[1] + .5, r + PI, n); } this.siapkanJurus(o, t); return e; }
+  bukaMarkas(e) { const x = round(e.x - 2), z = round(e.z - 2), n = this.n; for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const c = (z + j) * n + x + i; if (!this.dalam(x + i, z + j) || !this.lewat(c) || this.min[c]) { this.lapor(e.o, { j: 'takbisa' }); return false; } } this.putusKendali(e); this.e.delete(e.id); this.p[e.o].milik.mcv--; this.kejadian.push({ j: 'masuk', a: e.id }); const b = this.pasang(e.o, 'markas', x, z, e.n); this.curi(e.o, b); b.hp = max(200, b.maks * e.hp / e.maks); return b; }
+  lipat(s) { this.e.delete(s.id); const p = this.p[s.o]; p.milik.markas--; this.bersihkan(s); this.kejadian.push({ j: 'jual', a: s.id, t: s.t, x: s.x, z: s.z }); const e = this.tambahUnit('mcv', s.o, s.x, s.z, PI / 4, s.n); e.hp = e.maks * s.hp / s.maks; }
   jurus(o, j, x, z) {
-    const p = this.p[o], J = jurusDari(p.negara, j, p.jenderal); if (j === 'jenderal' && !p.jenderal || !this.punya(o, J.syarat) || !(p.jurus[j] <= this.t) || j === 'rudal' && this.kurang(o)) return false; let sb = 0; if (j === 'rudal') for (const e of this.e.values()) if (e.t === 'silo' && e.o === o) sb = e.sb || 0; p.jurus[j] = this.t + J.jeda / (1 + sb); if (j === 'jenderal') this.kuasa(o, J, x, z);
+    const p = this.p[o], J = jurusDari(this.jurusNeg(o, j), j, p.jenderal); if (j === 'jenderal' && !p.jenderal || !this.punya(o, J.syarat) || !(p.jurus[j] <= this.t) || j === 'rudal' && this.kurang(o)) return false; const sb = j === 'rudal' && this.siloDari(o)?.sb || 0; p.jurus[j] = this.t + J.jeda / (1 + sb); if (j === 'jenderal') this.kuasa(o, J, x, z);
     if (j === 'pindai') { this.sorot.push({ tim: p.tim, x, z, r: J.rad, sampai: this.t + 10 }); this.hitungLihat(); for (const q of this.p) if (q.tim === p.tim) this.lapor(q.no, { j: 'pindai', x, z, r: J.rad }); }
     if (j === 'payung') { const cara = { ov: 1, nx: 2 }[p.negara] || 0; this.kejadian.push({ j: 'payung', x, z, o }); this.nanti.push({ t: this.t + 4, f: () => { if (p.kalah) return; for (let i = 0; i < 7; i++) { const c = this.petakKosong(x + (this.rnd() - .5) * 4, z + (this.rnd() - .5) * 4, 10); if (c) { const e = this.tambahUnit(i < 5 ? 'inf' : 'at', o, c[0] + .3 + this.rnd() * .4, c[1] + .3 + this.rnd() * .4); this.kejadian.push({ j: 'terjun', a: e.id, x: e.x, z: e.z, k: cara }); } } } }); }
     if (j === 'rudal') this.pamungkas(o, J, x, z);
@@ -441,8 +459,8 @@ export class Sim {
 
   // Superweapon: semua ledakannya dijadwalkan di sini. Tiap ledakan diumumkan sebentar sebelum kena supaya klien bisa menggambar yang datang.
   pamungkas(o, K, x, z) {
-    const s = [...this.e.values()].find(e => e.t === (K.diam ? 'markas' : 'silo') && e.o === o) || { x, z: z + 20 }, arah = atan2(x - s.x, z - s.z), jadwal = (t, f) => this.nanti.push({ t: this.t + t, f }), acak = () => { const a = this.rnd() * 2 * PI, k = Math.sqrt(this.rnd()) * K.rad; return [x + sin(a) * k, z + cos(a) * k]; };
-    if (!K.diam) this.lapor(-1, { j: 'rudal', o, x, z, X: s.x, Z: s.z, l: K.tunda, k: K.jenis, r: K.rad });
+    const s = (K.diam ? [...this.e.values()].find(e => e.t === 'markas' && e.o === o) : this.siloDari(o)) || { x, z: z + 20 }, arah = atan2(x - s.x, z - s.z), jadwal = (t, f) => this.nanti.push({ t: this.t + t, f }), acak = () => { const a = this.rnd() * 2 * PI, k = Math.sqrt(this.rnd()) * K.rad; return [x + sin(a) * k, z + cos(a) * k]; };
+    if (!K.diam) this.lapor(-1, { j: 'rudal', o, x, z, X: s.x, Z: s.z, l: K.tunda, k: K.jenis, r: K.rad, n: s.n });
     // Pemakai dan timnya melihat sasaran selama serangan berlangsung.
     const panjang = (K.lama && K.jenis !== 'emp' ? K.lama : (K.n || 1) * (K.sela || .14)) + 4, tim = this.p[o].tim; jadwal(max(0, K.tunda - 2), () => { this.sorot.push({ tim, x, z, r: K.rad + 4, sampai: this.t + panjang }); this.hitungLihat(); for (const q of this.p) if (q.tim === tim) this.lapor(q.no, { j: 'pindai', x, z, r: K.rad + 4, l: panjang }); });
     const gejala = (l, q) => this.kejadian.push({ j: 'gejala', k: K.jenis, x, z, r: K.rad, l, X: s.x, Z: s.z, h: round(arah * 1000) / 1000, ...q }), denyut = (dari, lama, sela, f) => { for (let i = 0, n = round(lama / sela); i < n; i++) jadwal(dari + i * sela, () => f(i / n, i)); };
@@ -473,14 +491,16 @@ export class Sim {
   }
 
   // ---------- kabar untuk klien ----------
-  data(e) { return e.u ? [e.id, e.t, e.o, round(e.x * 256), round(e.z * 256), sudut(e.r), arahB(e), hp8(e), this.tanda(e), ...asal(e)] : [e.id, e.t, e.o, e.cx, e.cz, round((this.t - e.jadi) * 10) / 10, sudut(e.tr), hp8(e), this.tanda(e), ...asal(e)]; }
+  data(e) { return e.u ? [e.id, e.t, e.o, round(e.x * 256), round(e.z * 256), sudut(e.r), arahB(e), hp8(e), this.tanda(e), ...this.asal(e)] : [e.id, e.t, e.o, e.cx, e.cz, round((this.t - e.jadi) * 10) / 10, sudut(e.tr), hp8(e), this.tanda(e), ...this.asal(e)]; }
+  // Pemilik asal (yang dikuasai atau direbut) dan nomor negara pembuatnya, hanya kalau berbeda dari pemiliknya.
+  asal(e) { const a = e.asal >= 0 && e.asal !== e.o ? e.asal : -1; return e.o >= 0 && e.n && e.n !== this.p[e.o].negara ? [a, DAFTAR_NEGARA.indexOf(e.n)] : a >= 0 ? [a] : []; }
   gerbangBuka(e) { for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) for (const u of this.ember.get((e.x >> 1) + i + ((e.z >> 1) + j) * 256) || []) if ( !u.S.udara && this.sekutu(u.o, e.o) && abs(u.x - e.x) < 1.25 && abs(u.z - e.z) < 1.25) return true; return false; }
-  tanda(e) { return (e.jln ? 1 : 0) | (this.t - (e.nembak ?? -9) < .3 ? 2 : 0) | e.vet << 2 | (e.terbang ? 16 : 0) | (e.rawat || this.t - (e.dirawat ?? -9) < 1.2 ? 32 : 0) | (e.u ? (e.S.siluman || e.S.rimba) && this.p.every(q => q.kalah || q.tim === this.p[e.o].tim || this.samar(e, q.tim)) || e.muat > 0 || e.S.amunisi && e.amu > 0 ? 64 : 0 : e.t === 'gerbang' ? this.gerbangBuka(e) ? 64 : 0 : e.o >= 0 && this.kurang(e.o) ? 64 : 0) | (e.tanam || this.t - (e.gali ?? -9) < .3 ? 128 : 0); }
+  tanda(e) { return (e.jln ? 1 : 0) | (this.t - (e.nembak ?? -9) < .3 ? 2 : 0) | e.vet << 2 | (e.terbang ? 16 : 0) | (e.rawat || this.t - (e.dirawat ?? -9) < 1.2 ? 32 : 0) | (e.u ? (e.S.siluman || e.S.rimba || e.au?.bayang && this.au(e, 'bayang') === 2) && this.p.every(q => q.kalah || q.tim === this.p[e.o].tim || this.samar(e, q.tim)) || e.muat > 0 || e.S.amunisi && e.amu > 0 ? 64 : 0 : e.t === 'gerbang' ? this.gerbangBuka(e) ? 64 : 0 : e.o >= 0 && this.kurang(e.o) ? 64 : 0) | (e.tanam || this.t - (e.gali ?? -9) < .3 ? 128 : 0); }
   // Hanya yang terlihat oleh pemain itu yang dikirim. Bangunan musuh yang pernah terlihat tetap diingat klien sampai tempatnya terlihat lagi.
   kabar(o, semua = false) {
     const p = this.p[o] || { tahu: this.tahuPenonton ||= new Map(), kalah: true, no: -1, tim: -1 }, buka = semua || this.intip || p.kalah || !!this.selesai, v = this.vis.get(p.tim), n = this.n, baru = [], hilang = [], ubah = [];
     const tampak = (x, z) => buka || v && v[floor(min(max(z, 0), n - 1)) * n + floor(min(max(x, 0), n - 1))] > 0;
-    for (const e of this.e.values()) { const l = e.o >= 0 && p.no >= 0 && this.p[e.o].tim === p.tim || tampak(e.x, e.z) && (buka || !this.samar(e, p.tim)) || !e.u && e.t !== 'ranjau' && !e.S.siluman && (tampak(e.cx, e.cz) || tampak(e.cx + e.S.w - .1, e.cz + e.S.h - .1)); const k = p.tahu.get(e.id); if (!l) { if (k && (e.u || e.t === 'ranjau' || e.S.siluman)) { p.tahu.delete(e.id); hilang.push(e.id); } continue; }
+    for (const e of this.e.values()) { const l = e.o >= 0 && p.no >= 0 && this.p[e.o].tim === p.tim || tampak(e.x, e.z) && (buka || !this.samar(e, p.tim)) || !e.u && !e.S.ranjau && !e.S.siluman && (tampak(e.cx, e.cz) || tampak(e.cx + e.S.w - .1, e.cz + e.S.h - .1)); const k = p.tahu.get(e.id); if (!l) { if (k && (e.u || e.S.ranjau || e.S.siluman)) { p.tahu.delete(e.id); hilang.push(e.id); } continue; }
       if (!k || k.t !== e.t || k.o !== e.o) { baru.push(this.data(e)); p.tahu.set(e.id, { t: e.t, o: e.o, x: e.x, z: e.z, s: 0 }); continue; }
       const X = round(e.x * 256), Z = round(e.z * 256), r = sudut(e.r), tr = arahB(e), h = hp8(e), f = this.tanda(e), s = X * 7 + Z * 65537 + r * 31 + tr * 1009 + h * 100003 + f * 1000003; if (s !== k.s) { k.s = s; ubah.push(e.id, X, Z, r, tr, h, f); } k.x = e.x; k.z = e.z; }
     for (const [id, k] of p.tahu) if (!this.e.has(id) && (!BANGUNAN[k.t] || k.o === p.no || tampak(k.x, k.z))) { p.tahu.delete(id); hilang.push(id); }
@@ -496,10 +516,10 @@ export class Sim {
   }
   bersihKabar() { this.kejadian = []; this.minBaru.clear(); this.tumbang = []; }
   hud(o) {
-    const p = this.p[o]; if (!p) return null; const milikku = [...this.e.values()].filter(e => e.o === o), titik = milikku.filter(e => e.titik).map(e => [e.id, ...e.titik]);
-    return { t: 'hud', u: floor(p.uang), h: p.hasil, g: p.guna, a: Object.fromEntries(Object.entries(p.antre).map(([k, v]) => [k, v.map(i => [i.t, round(i.maju * 200) / 200, i.siap ? 2 : i.tahan ? 1 : i.kosong ? 3 : 0])])), b: Object.keys(BANGUNAN).concat(URUT_INF, URUT_VEH, URUT_LAUT).filter(t => this.boleh(o, t)), x: Object.keys(BANGUNAN).concat(URUT_INF, URUT_VEH, URUT_LAUT).filter(t => apa(p.negara, t).batas && this.penuh(o, t)), j: Object.fromEntries(Object.entries(JURUS).filter(([j, J]) => (j !== 'jenderal' || p.jenderal) && this.punya(o, J.syarat)).map(([j, J]) => [j, max(0, Math.ceil(p.jurus[j] - this.t))])), k: titik, r: this.punya(o, 'radar') && !this.kurang(o) ? 1 : 0, m: Object.values(p.utama).filter(i => this.e.get(i)?.o === o), rt: (p.lihat || []).map(i => this.e.get(i)).filter(e => e && e.o === o && (e.u || e.tuju)).map(e => this.rencana(e)).filter(Boolean), jg: milikku.filter(e => e.u && e.p.k === 'jaga').map(e => e.id), rs: [...p.riset], dk: p.doktrin, wl: this.wilayah.map(b => [b.id, b.o, round(min(1, b.rb?.v || 0) * 20) / 20, b.rb?.v > 0 ? b.rb.tim : -1, b.ribut || 0, b.x, b.z]), lk: this.lk, ...(p.negeri && { ng: p.negeri.murah }), ...(this.gel && { gl: this.gel.hud() }), i: milikku.filter(e => e.huni).map(e => [e.id, terisi(e), ...(e.u && e.huni.length ? [e.huni.map(u => u.t)] : [])]), l: p.kalah ? 1 : 0, amu: milikku.filter(e => e.S.amunisi).map(e => [e.id, e.amu]) };
+    const p = this.p[o]; if (!p) return null; const semua = this.barang ||= Object.keys(BANGUNAN).concat(URUT_INF, URUT_VEH, URUT_LAUT), dari = f => ['', ...Object.keys(p.curi)].flatMap(n => semua.filter(t => f(t, n)).map(t => gabung(t, n))), sn = this.jurusNeg(o, 'rudal'), milikku = [...this.e.values()].filter(e => e.o === o), titik = milikku.filter(e => e.titik).map(e => [e.id, ...e.titik]);
+    return { t: 'hud', u: floor(p.uang), h: p.hasil, g: p.guna, a: Object.fromEntries(Object.entries(p.antre).map(([k, v]) => [k, v.map(i => [gabung(i.t, i.n), round(i.maju * 200) / 200, i.siap ? 2 : i.tahan ? 1 : i.kosong ? 3 : 0])])), b: dari((t, n) => this.boleh(o, t, n)), x: dari((t, n) => apa(n || p.negara, t).batas && this.penuh(o, t, n)), ...(sn !== p.negara && { sn }), j: Object.fromEntries(Object.entries(JURUS).filter(([j, J]) => (j !== 'jenderal' || p.jenderal) && this.punya(o, J.syarat)).map(([j, J]) => [j, max(0, Math.ceil(p.jurus[j] - this.t))])), k: titik, r: this.misi?.radar || this.punya(o, 'radar') && !this.kurang(o) ? 1 : 0, ...(this.misi && { ms: this.misi.hud() }), m: Object.values(p.utama).filter(i => this.e.get(i)?.o === o), rt: (p.lihat || []).map(i => this.e.get(i)).filter(e => e && e.o === o && (e.u || e.tuju)).map(e => this.rencana(e)).filter(Boolean), jg: milikku.filter(e => e.u && e.p.k === 'jaga').map(e => e.id), rs: [...p.riset], dk: p.doktrin, wl: this.wilayah.map(b => [b.id, b.o, round(min(1, b.rb?.v || 0) * 20) / 20, b.rb?.v > 0 ? b.rb.tim : -1, b.ribut || 0, b.x, b.z]), lk: this.lk, ...(p.negeri && { ng: p.negeri.murah }), ...(this.gel && { gl: this.gel.hud() }), i: milikku.filter(e => e.huni).map(e => [e.id, terisi(e), ...(e.u && e.huni.length ? [e.huni.map(u => gabung(u.t, u.n, p.negara))] : [])]), l: p.kalah ? 1 : 0, jp: this.sisaJago(o), amu: milikku.filter(e => e.S.amunisi).map(e => [e.id, e.amu]) };
   }
 }
-const asal = e => e.asal >= 0 && e.asal !== e.o ? [e.asal] : [], sudut = r => round((r % (2 * PI) + 2 * PI) % (2 * PI) / (2 * PI) * 256) & 255, hp8 = e => max(1, min(255, Math.ceil(e.hp / e.maks * 255)));
+const sudut = r => round((r % (2 * PI) + 2 * PI) % (2 * PI) / (2 * PI) * 256) & 255, hp8 = e => max(1, min(255, Math.ceil(e.hp / e.maks * 255)));
 const arahB = e => e.S.udara === 'jet' ? round(min(1, max(0, e.alt || 0)) * 120) : sudut(e.tr);   // jet tidak punya menara: baitnya dipakai untuk ketinggian
-Object.assign(Sim.prototype, Sistem, Istimewa);
+Object.assign(Sim.prototype, Sistem, Istimewa, Bantuan, Jagoan);

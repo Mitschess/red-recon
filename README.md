@@ -6,7 +6,7 @@ A modern real-time strategy game with classic sidebar controls. 19 G20 nations w
 
 Download the installer from the [Releases](https://github.com/Mitschess/red-recon/releases/latest) page. Windows 10 or 11, 64-bit.
 
-- **`Red-Recon-Setup-1.4.0.exe`**: the installer. It installs for your Windows account without admin rights, adds shortcuts, and can be removed from Windows Settings > Apps.
+- **`Red-Recon-Setup-2.0.0.exe`**: the installer. It installs for your Windows account without admin rights, adds shortcuts, and can be removed from Windows Settings > Apps.
 - **`main.bat`**: runs the game from source. Needs Node.js.
 
 The installer is not digitally signed yet, so Windows SmartScreen may warn you the first time on another PC.
@@ -17,10 +17,13 @@ Every player needs the same version of the game.
 
 ## Game modes
 
-- **Skirmish**: against the computer.
+- **Story**: ten missions about a signal that should not have been answered. Rescue scientists, hold a bridge, sneak past patrols, and stop a walking mountain. Each mission has its own goals, a bonus objective, and three difficulty levels. Your progress is saved on your computer.
+- **Skirmish**: against the computer. Each computer player has its own style: Balanced, Rusher, Turtle, Air force, Admiral, or a surprise.
 - **Survival**: hold out against waves that keep growing, with a Behemoth every 5 waves. Alone or together with friends. Your best wave per map is saved.
 - **Conquest**: a campaign on a world map. Every battle is for one territory. Territories give you more starting money, promoted units come along to the next battle, and other nations fight back.
 - **Internet** and **Network**: with friends.
+
+**Map editor** in the main menu lets you draw your own maps: land, water, roads, forests, minerals, bridges, and starting places. It warns you when a map cannot be played. Pick your map in the lobby like any other; friends who join receive it by themselves and can keep a copy.
 
 ## Playing together
 
@@ -43,7 +46,7 @@ Internet codes use the free Cloudflare Tunnel and ntfy.sh services, so the host 
 
 ## Saves and replays
 
-The host can save a match from the **Esc** menu, and the game also saves by itself every two minutes. Continue it under **Saves and replays**; friends join again with the new room code. Finished matches are recorded there as replays, with playback speed, skipping, and a choice of player perspective. Saves and replays only open in the game version that made them.
+The host can save a match from the **Esc** menu, and the game also saves by itself every two minutes. Continue it under **Saves and replays**; friends join again with the new room code. Finished matches are recorded there as replays, with playback speed, skipping, and a choice of player perspective. Story missions can be saved too. Saves and replays only open in the game version that made them.
 
 ## Chat and voice
 
@@ -61,7 +64,7 @@ All of them can be changed in **Options > Keyboard**.
 | --- | --- |
 | Q, W, E, R, I | Buildings, defenses, infantry, vehicles and ships, research |
 | K, L | Repair, sell |
-| D | Deploy or pack up the base, dig in infantry, unload. Shift + D: a transport unloads once it arrives |
+| D | Deploy or pack up the base, dig in infantry, use a hero ability, unload. Shift + D: a transport unloads once it arrives |
 | S, X, F | Stop, scatter, follow |
 | G | Guard. With the cursor on a friend, protect that friend |
 | A | Attack move |
@@ -69,6 +72,7 @@ All of them can be changed in **Options > Keyboard**.
 | Ctrl + click | Force fire, also with turrets |
 | U, or double-click | Make a building primary |
 | B | Place a beacon |
+| O | Allied help: send or ask for money, troops, and units |
 | P, T, Y | Select all combat units, same type, veterans |
 | N, M | Next unit, previous unit |
 | H, Space | Go to base, go to the last event |
@@ -129,6 +133,65 @@ Every nation has three things that nobody else can build. They have a gold card 
 | Orvex Colony | **Gravity Leech** (vehicle, $1,500): Drags its target closer with every shot and slows it down. Pulls artillery out of hiding.<br>**Hatchery** (building, $1,500): Hatches a free warrior every 22 seconds while fewer than five of its brood are alive.<br>**Shield Pylon** (defense, $1,400): Everything you and your allies own within 6 tiles takes 35% less damage. |
 
 A dashed ring on the ground marks dangerous areas: orange is fire, green is poison, and yellow is radiation.
+
+## Titans, monsters, and heroes
+
+The **Titan forge** ($3,500, needs a research center) builds one war titan and up to two war beasts. Every nation has its own. Titans are as tall as a tower, everyone is warned when one is being built, and their reactor blows up when they fall. The host can turn titans and monsters off in the lobby.
+
+Heroes come from the barracks, one at a time. Press **D** to use their ability, most of them at the cursor. The hover tank, combat walker, and gravity cannon come from the war factory.
+
+| Nation | War titan | War beast | Hero (ability) | Hover tank, walker, gravity cannon |
+| --- | --- | --- | --- | --- |
+| United States | Colossus of Liberty | Iron Mastodon | **Commander Hale** (Orbital Lance) | M12 Skimmer, Ironclad, Sinkhole |
+| Russia | Svyatogor | Mamont | **Major Zorin** (Battle Cry) | Buran, Kentavr, Omut |
+| China | Xingtian | Nian | **General Lian** (Meteor Leap) | Cloud Tiger, Terracotta, Heavy Star |
+| Germany | Barbarossa | Wollhorn | **Doktor Adler** (Nanite Swarm) | Schwebepanzer, Eisenritter, Schwarzstern |
+| France | Charlemagne | Mammouth | **Capitaine Moreau** (Meteor Leap) | Mistral G, Gargouille, Abîme |
+| United Kingdom | Gogmagog | Royal Tusker | **Agent Blackwood** (Ghost Protocol) | Kestrel, Green Knight, Maelstrom |
+| Italy | Augustus | Elefante di Ferro | **Contessa Ferro** (Deep Freeze) | Aliante, Gladiatore, Vortice |
+| Japan | Susanoo | Orochi | **Kagemaru** (Meteor Leap) | Type 30 Hayate, Oni, Kuroana |
+| South Korea | Cheonwang | Imugi | **Captain Seo** (Call to Arms) | K5 Baram, Haetae, Geomeun Byeol |
+| India | Meru | Vrishchika | **Rani Kavya** (Chain Storm) | Garuda, Yantra, Shunya |
+| Türkiye | Tepegöz | Akrep | **Demir Usta** (Nanite Swarm) | Rüzgar, Yeniçeri, Girdap |
+| Saudi Arabia | Al Jabbar | Aqrab | **Emir Rashid** (Orbital Lance) | Sarab, Al Haris, Al Hawiya |
+| Indonesia | Gatotkaca | Komodo Rex | **Srikandi** (Ghost Protocol) | Garuda Laut, Bima, Batara Kala |
+| Australia | Southern Cross | Megalania | **Dusty Callahan** (Call to Arms) | Mirage Runner, Bunyip, Black Billabong |
+| Canada | Maple Colossus | Yukon Mammoth | **Sergeant Frost** (Deep Freeze) | Aurora, Sasquatch, Deep Winter |
+| Brazil | Mapinguari | Tityus | **Capitã Onça** (Meteor Leap) | Beija-flor, Curupira, Boiúna |
+| Argentina | Patagón | Alacrán | **Comandante Luna** (Battle Cry) | Pampero, Centinela, Remolino |
+| Mexico | Quinametzin | Centruro | **El Relámpago** (Chain Storm) | Colibrí, Tecuani, Cenote |
+| South Africa | Inkosi | Skerpioen | **Nomvula** (Call to Arms) | Springbok, Ndlovu, Kimberley |
+| Noctis Directorate | The Hollow King | Grave Hydra | **Lady Morwen** (Possession) | Ossuary, Null Star |
+| Orvex Colony | Abyssal Mother | Burrow Leviathan | **Prince Xhul** (Spore Eruption) | Reef Stalker, Void Bladder |
+
+## Stolen technology
+
+Send an engineer into an enemy building and you get the building **and** the technology of the nation that made it, for the rest of the match.
+
+| Captured building | What you can build from then on |
+| --- | --- |
+| Barracks | Their infantry |
+| War factory, Titan forge | Their vehicles |
+| Airfield | Their aircraft |
+| Shipyard | Their ships |
+| Base | Their buildings and defenses |
+| Research center | All research they have finished, right away |
+
+## Allied help
+
+Press **O** in a team match. Send money or hand over the selected units, and they belong to your friend. You can also ask your team for money, for troops at a place on the map, or for units to keep. Friends answer with one click, and computer allies answer by themselves. Computer allies also ask you for help when they are in trouble.
+
+## At sea
+
+| Ship or building | Role |
+| --- | --- |
+| Missile boat | Small, cheap, and the fastest. Its missiles hurt big ships. |
+| Mine warfare ship | Drops hidden naval mines and clears enemy mines within 4 tiles. |
+| Explosive sea drone | Races at a ship or a building on the shore and blows itself up. |
+| Battleship | Three triple gun turrets. Weak against submarines and aircraft. You can have two. |
+| Sea fort | A gun turret in open water with missiles for aircraft and a sonar. |
+| Naval minefield | Hidden from ships and submarines until they hit it. |
+| Oil platform | Neutral. Keep ships nearby to take it. Pays $18 every second. |
 
 ## Transports
 
@@ -199,12 +262,13 @@ They can be turned off in the lobby. Each nation has one, and most are fictional
 
 **Options > Graphics**: Low, Medium, High (default), Very high, Ultra realistic. Every part can be set on its own. Changes to model detail apply after a restart.
 
-Measured with version 1.1.0 on an RTX 3050 Laptop at 1920x1080 with 180 units fighting on screen: Low to High 60 fps, Very high 43 fps, Ultra realistic 33 fps.
+Measured with version 2.0.0 on an RTX 3050 Laptop at 1920x1080 with 180 units fighting on screen: Low to High 60 fps, Very high 37 fps, Ultra realistic 33 fps.
 
 ## Notes
 
 - Some equipment is still on order, still a prototype, or already retired. Some is simplified for balance.
 - Saudi Arabia and Mexico have no submarines.
+- Titans, monsters, heroes, and the story are fiction.
 - Models, textures, maps, and music were made for this game. Announcer voices use the English voices built into Windows.
 
 ## For developers

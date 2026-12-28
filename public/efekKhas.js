@@ -1,20 +1,20 @@
 // Efek senjata dan kejadian barang khusus tiap negara (daftarnya di khas.js), termasuk tanah yang terbakar, beracun, dan beradiasi.
-import { YAIR } from './medan.js'; import { opt } from './setelan.js';
+import { YAIR } from './medan.js'; import { opt } from './setelan.js'; import { W_SAKTI, JATUH_SAKTI } from './efekSakti.js';
 const { random: R, sin, cos, min, max, hypot, atan2, PI, sqrt, ceil } = Math, A = (a, b) => a + R() * (b - a), kali = (c, k) => c.map(v => v * k), lerp = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 const LISTRIK = [3, 6, 13], RACUN = [.9, 4.6, .5], ES = [2.2, 4.2, 6.5], JIWA = [7.5, .6, 4], TARIK = [.7, 8, 4.6], MERAH = [10, .7, .5], LASER = [1.4, 10, 2.4], BUNYI = [2.6, 1.9, .7], PANAS = [5, 1.7, .4];
 // lk: tinggi lengkungan terhadap jarak (angka negatif = tinggi tetap). r: ukuran badan peluru yang terlihat. L: besar ledakan saat kena.
 export const W_KHAS = {
   relgun: { c: LISTRIK }, setrum: { c: LISTRIK }, laser: { c: LASER }, mikro: { c: PANAS }, sonik: { c: BUNYI }, api: { c: [9, 4, 1] }, beku: { c: ES }, asam: { c: RACUN, lk: .3 }, termo: { c: PANAS, lk: .34, r: 1.15, L: .95, asap: 1 }, dron: { c: PANAS, lk: -1.6, L: .75 },
   mortir: { c: PANAS, lk: .5, r: .5, L: .72 }, raksasa: { c: PANAS, lk: .36, r: 1.5, L: 1.9 }, balis: { c: PANAS, lk: .5, r: 2.1, L: 2, asap: 2 }, brahmos: { c: PANAS, lk: -.7, r: 1.7, L: 1.45, asap: 2 }, hwacha: { c: PANAS, lk: .3, r: .55, L: .42, asap: .5 }, flak: { c: PANAS }, bongkar: { c: PANAS, lk: .3, r: 1.2, L: 1.05 }, dinamit: { c: PANAS, lk: .42, L: .95 },
-  tubruk: { c: PANAS }, belati: { c: [8, 9, 11] }, jala: { c: [3, 2.6, 2], lk: .16 }, senter: { c: MERAH }, senapal: { c: PANAS }, hisap: { c: JIWA }, tarik: { c: TARIK },
+  ...W_SAKTI, tubruk: { c: PANAS }, belati: { c: [8, 9, 11] }, jala: { c: [3, 2.6, 2], lk: .16 }, senter: { c: MERAH }, senapal: { c: PANAS }, hisap: { c: JIWA }, tarik: { c: TARIK },
 };
-const JATUH = { asam: 'cipratan', termo: 'ledakB', dron: 'ledakK', mortir: 'ledakK', raksasa: 'ledakB', balis: 'ledakB', brahmos: 'ledakB', hwacha: 'ledakK', bongkar: 'runtuh', dinamit: 'ledakK', flak: 'letupan' }; export const suaraKhas = w => JATUH[w];
+const JATUH = { ...JATUH_SAKTI, asam: 'cipratan', termo: 'ledakB', dron: 'ledakK', mortir: 'ledakK', raksasa: 'ledakB', balis: 'ledakB', brahmos: 'ledakB', hwacha: 'ledakK', bongkar: 'runtuh', dinamit: 'ledakK', flak: 'letupan' }; export const suaraKhas = w => JATUH[w];
 export const WARNA_ZONA = { api: [1, .42, .1], racun: [.45, 1, .15], radiasi: [.85, 1, .1] };
 export const efekKhas = {
   tembakKhas(w, a, sas, lama, arah) {
     const K = W_KHAS[w], c = K.c, tetap = () => a, b = sas(), D = hypot(b[0] - a[0], b[2] - a[2]) || .1, ux = (b[0] - a[0]) / D, uz = (b[2] - a[2]) / D;
     const semprot = (n, c0, c1, tb, s1) => { const l = max(.12, lama), v = D / l; for (let i = 0; i < n; i++) { const q = A(-.13, .13), k = v * A(.85, 1.12); this.p({ x: a[0], y: a[1], z: a[2], vx: (ux - uz * q) * k, vy: (b[1] - a[1]) / l + A(-.1, .35), vz: (uz + ux * q) * k, u: -i / n * .36, l: l * A(1, 1.3) + .08, s0: .08, s1: s1 * A(.7, 1.2), c0, c1, a: tb < .6 ? .5 : 1, tb, seret: 0 }); } };
-    switch (w) {
+    if (!this.tembakSakti(w, a, sas, lama, arah)) switch (w) {
       case 'relgun': { // Garis terus menembus sasaran sampai ujung jangkauan.
         const j = max(D + 1.5, 10.5), e = [a[0] + ux * j, a[1] + (b[1] - a[1]) * min(1.2, j / D), a[2] + uz * j], u = () => e; this.kilat(...a, 1.1, c); this.sorotan(tetap, u, .09, c, .55); this.sorotan(tetap, u, .035, [11, 12, 14], .4); const n = opt.efek ? 60 : 24; for (let i = 0; i < n; i++) { const f = i / n, p = lerp(a, e, f), s = f * 34; this.p({ x: p[0] - uz * cos(s) * .16, y: p[1] + sin(s) * .16, z: p[2] + ux * cos(s) * .16, vx: -uz * cos(s) * .25, vy: sin(s) * .25, vz: ux * cos(s) * .25, l: A(.4, .8), s0: .09, s1: .02, c0: c, tb: 1, b: 1, seret: 0 }); } for (let i = 0; i < 6; i++) this.debu(a[0] + A(-.4, .4), a[1] - .35, a[2] + A(-.4, .4), .3); break; }
       case 'setrum': for (let i = 0; i < 3; i++) this.sorotan(tetap, sas, .05 - i * .012, i ? c : [9, 11, 14], .3 + i * .07, .32 + i * .14); this.kilat(...a, .8, c); break;
@@ -31,11 +31,12 @@ export const efekKhas = {
       case 'tubruk': case 'dinamit': case 'jala': break;
       case 'flak': this.kilat(...a, .5); this.asap(...a, .13, .7, .4, .3); break;
       case 'dron': this.asap(...a, .16, .9, .6, .3); break;
-      default: { this.kilat(...a, w === 'raksasa' ? 1.6 : w === 'balis' || w === 'brahmos' ? 1.1 : w === 'mortir' ? .5 : w === 'hwacha' ? .16 : .6, [8, 5, 2]); const n = K.asap || w === 'raksasa' ? 7 : 3; for (let i = 0; i < n; i++) this.p({ x: a[0], y: a[1] - .1, z: a[2], vx: -sin(arah) * A(.3, 1.8) + A(-.4, .4), vy: A(.05, .5), vz: -cos(arah) * A(.3, 1.8) + A(-.4, .4), l: A(.7, 1.5), s0: .18, s1: w === 'raksasa' || K.asap === 2 ? 1.1 : .55, c0: [.66, .64, .62], a: .4, seret: 2 }); if (w === 'raksasa') this.view.guncang(a[0], a[2], 1.2); }
+      default: { this.kilat(...a, w === 'raksasa' ? 1.6 : w === 'balis' || w === 'brahmos' ? 1.1 : w === 'mortir' ? .5 : w === 'hwacha' ? .16 : .6, [8, 5, 2]); const rapat = w === 'raksasa' && this.t - (this.besarT ?? -9) < 1.5, n = rapat ? 2 : K.asap || w === 'raksasa' ? 6 : 3; if (w === 'raksasa' && !rapat) this.besarT = this.t; for (let i = 0; i < n; i++) this.p({ x: a[0], y: a[1] - .1, z: a[2], vx: -sin(arah) * A(.3, 1.8) + A(-.4, .4), vy: A(.05, .5), vz: -cos(arah) * A(.3, 1.8) + A(-.4, .4), l: A(.7, 1.5), s0: .18, s1: K.asap === 2 ? 1.1 : w === 'raksasa' ? .85 : .55, c0: [.66, .64, .62], a: w === 'raksasa' ? .28 : .4, seret: 2 }); if (w === 'raksasa') this.view.guncang(a[0], a[2], 1.2); }
     }
     this.pel.push({ w, a, sas, u: 0, l: max(.04, lama), arah, khas: K, lengkung: K.lk ? K.lk < 0 ? -K.lk * min(1, D / 5) : D * K.lk : 0, lama: [...a], acak: R() * 6.28, n: 0 });
   },
   pelKhas(q, c, d) {
+    if (this.pelSakti(q, c)) return;
     const K = q.khas, w = q.w, o = { x: c[0], y: c[1], z: c[2], tb: 1 }, t = q.u * 11 + q.acak;
     if (w === 'sonik') { while (q.n < q.u / q.l * 9) { q.n++; const y = max(c[1], .1); this.cincinCahaya(c[0], y - .12, c[2], .45 + q.n * .13, K.c, .4); this.gelembung({ x: c[0], y, z: c[2], r0: .1 + q.n * .03, r1: .3 + q.n * .07, c: kali(K.c, .45), l: .3 }); } return; }
     if (w === 'dron') { const g = min(1, q.l - q.u), s = sin(t * .4) * .22 * g; this.drone.push([[c[0] + cos(q.arah) * s, c[1], c[2] - sin(q.arah) * s], q.arah, 0]); return; }
@@ -48,6 +49,7 @@ export const efekKhas = {
     this.p({ x: d[0], y: d[1], z: d[2], l: .06, s0: .32 * K.r, s1: .2 * K.r, c0: [9, 4.6, 1.5], tb: 1, b: 1 }); q.lama = c;
   },
   kenaKhas(w, x, y, z, air) {
+    if (this.kenaSakti(w, x, y, z, air)) return;
     const K = W_KHAS[w], c = K.c, tanah = !air && y < .8;
     switch (w) {
       case 'relgun': this.kilat(x, y, z, 1, c); this.percik(x, y, z, 24, 3.4, c); this.cincinCahaya(x, y + .05, z, 1.1, kali(c, .6), .4); this.ledak(x, y, z, .5, { air, hangus: tanah }); return;

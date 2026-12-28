@@ -63,6 +63,8 @@ export function prajurit(R, jenis = 'inf', gaya = 0, khas = {}) {
   tangan(r, ...K, -10, sf || !tek ? 'sarung' : 'kulit'); tangan(r, ...L, tek ? -40 : 60, sf || !tek ? 'sarung' : 'kulit');
   // Ban lengan warna pemain
   { const q = (S, E, u) => S.map((v, i) => campur(v, E[i], u)), pita = (S, E) => { const a = q(S, E, .24), b = q(S, E, .56); anggota(r, 'timK', [[...a, .0665, .07], [...b, .0605, .0635]], { h: 1 }); }; pita(B1, khas.tangan ? khas.tangan[0] : tek ? [.262, 1.16, -.05] : pikul ? [.285, 1.17, .09] : [.295, 1.2, .045]); pita(B2, khas.tangan ? khas.tangan[2] : tek ? [-.26, 1.17, .06] : pikul ? [-.225, 1.17, .16] : [-.15, 1.18, .27]); }
+  // Jas laboratorium: ujungnya menjuntai sampai lutut, terbuka di depan.
+  if (baju === 'jas') { anggota(r, 'jas', [[0, 1.06, -.005, .168, .126, 0, 2.6], [0, .9, -.01, .19, .15, 0, 2.6], [0, .72, -.014, .205, .168, 0, 2.6], [0, .55, -.02, .215, .18, 0, 2.6]], { h: 1, sudut: 40 }); r.kotak('hitam', .012, .5, .01, 0, .8, .158); r.kotak('biruL', .05, .07, .006, -.09, 1.27, .162); }
   // Kepala, sedikit menunduk ke bidikan
   const miring = tek ? 0 : .012, kx = pikul ? -.02 : tek ? 0 : .02, Z = v => v + miring;
   anggota(r, 'kulit', [[0, 1.46, -.01, .058, .06], [kx * .5, 1.52, -.004, .053, .057], [kx, 1.56, .004, .052, .056]]);

@@ -35,7 +35,7 @@ export const Sistem = {
   // Tiap detik: satu tim saja yang berdiri di dekatnya, penguasaannya naik. Ada dua tim, macet. Kosong, turun lagi.
   detikWilayah() {
     for (const b of this.wilayah) {
-      const hadir = new Map(); for (const u of this.e.values()) if (u.u && !u.S.udara && !u.S.laut && abs(u.x - b.x) < 6 && abs(u.z - b.z) < 6 && this.jarakKe(u, b) < 3.6) { const t = this.p[u.o].tim; hadir.set(t, [...(hadir.get(t) || []), u.o]); }
+      const hadir = new Map(); for (const u of this.e.values()) if (u.u && !u.S.udara && !u.S.sekali && !!u.S.laut === !!b.S.apung && abs(u.x - b.x) < 8 && abs(u.z - b.z) < 8 && this.jarakKe(u, b) < (b.S.apung ? 4.6 : 3.6)) { const t = this.p[u.o].tim; hadir.set(t, [...(hadir.get(t) || []), u.o]); }
       const tim = b.o >= 0 ? this.p[b.o].tim : -1, k = b.rb ||= { tim: -1, v: 0 }; b.ribut = hadir.size > 1 ? 1 : 0;
       if (hadir.size === 1) { const [[t, os]] = hadir; if (t === tim) k.v = 0; else { if (k.tim !== t) { k.tim = t; k.v = 0; } k.v += (.08 + .02 * min(4, os.length)); if (k.v >= 1) { const n = {}; for (const o of os) n[o] = (n[o] || 0) + 1; const o = +Object.keys(n).sort((a, c) => n[c] - n[a])[0], lama = b.o; k.v = 0; k.tim = -1; this.alih(b, o); for (const q of this.p) if (q.tim === t) this.lapor(q.no, { j: 'wilayah', t: b.t, o, x: b.x, z: b.z }); else if (lama >= 0 && q.tim === tim) this.lapor(q.no, { j: 'lepaswilayah', t: b.t, x: b.x, z: b.z }); } } } else if (!hadir.size) k.v = max(0, k.v - .05);
       if (b.o < 0) continue; const p = this.p[b.o]; if (b.S.wilayah === 'uang') { const u = round(18 * (p.mod.uang || 1)); p.uang += u; p.stat.wilayah = (p.stat.wilayah || 0) + u; } else for (const j in p.jurus) if (p.jurus[j] > this.t) p.jurus[j] -= .2;
@@ -67,7 +67,7 @@ export const Sistem = {
   majuPerbaikan(n, dt) { const j = this.jembatan[n]; j.kerja.sisa -= dt; if (j.kerja.sisa <= 0) { this.ubahJembatan(n, false); return true; } this.kabarJembatan(n); return false; },
   // Alat perbaikan: tanpa insinyur, setengah kecepatan, asal ada unit darat atau bangunan sendiri di dekatnya.
   alatJembatan(o, n) {
-    const j = this.jembatan[n]; if (!this.perluPerbaikan(n)) return; let dekat = false; for (const e of this.e.values()) if (e.o === o && !e.S.udara && !e.S.laut && e.t !== 'ranjau' && hypot(e.x - j.x, e.z - j.z) < 14) { dekat = true; break; }
+    const j = this.jembatan[n]; if (!this.perluPerbaikan(n)) return; let dekat = false; for (const e of this.e.values()) if (e.o === o && !e.S.udara && !e.S.laut && !e.S.ranjau && hypot(e.x - j.x, e.z - j.z) < 14) { dekat = true; break; }
     if (!dekat) { this.lapor(o, { j: 'jbtjauh', x: j.x, z: j.z }); return; } if (this.mulaiPerbaikan(o, n)) j.kerja.alat = 1;
   },
   langkahJembatan(dt) { for (let n = 0; n < this.jembatan.length; n++) if (this.jembatan[n].kerja?.alat) this.majuPerbaikan(n, dt * .5); },
@@ -111,8 +111,8 @@ export const Sistem = {
 
   // ---------- ranjau ----------
   langkahRanjau() {
-    for (const [c, id] of this.ranjau) { const m = this.e.get(id); if (!m) { this.ranjau.delete(c); continue; } let kena = 0; for (let j = -1; j <= 1 && !kena; j++) for (let i = -1; i <= 1 && !kena; i++) for (const u of this.ember.get((m.x >> 1) + i + ((m.z >> 1) + j) * 256) || []) { if (u.S.udara || u.S.laut || !this.e.has(u.id) || !this.musuh(m.o, u.o)) continue; const d = hypot(u.x - m.x, u.z - m.z); if (u.t === 'tek') { if (d < 1.3) { this.kejadian.push({ j: 'jinak', x: m.x, z: m.z }); this.hancur(m, u.o); this.ranjau.delete(c); kena = 2; break; } } else if (d < .55 + u.S.rad * .5) { kena = 1; break; } }
-      if (kena === 1) { this.ranjau.delete(c); const { x, z, o } = m; this.hancur(m, null); this.kejadian.push({ j: 'ledak', x, z, r: 1.3 }); this.ledakan(x, z, 1.2, 300, null, o, 0); } }
+    for (const [c, id] of this.ranjau) { const m = this.e.get(id); if (!m) { this.ranjau.delete(c); continue; } let kena = 0; for (let j = -1; j <= 1 && !kena; j++) for (let i = -1; i <= 1 && !kena; i++) for (const u of this.ember.get((m.x >> 1) + i + ((m.z >> 1) + j) * 256) || []) { if (u.S.udara || !m.S.apung !== !u.S.laut || !this.e.has(u.id) || !this.musuh(m.o, u.o)) continue; const d = hypot(u.x - m.x, u.z - m.z); if (u.t === 'tek') { if (d < 1.3) { this.kejadian.push({ j: 'jinak', x: m.x, z: m.z }); this.hancur(m, u.o); this.ranjau.delete(c); kena = 2; break; } } else if (d < .55 + u.S.rad * .5) { kena = 1; break; } }
+      if (kena === 1) { this.ranjau.delete(c); const { x, z, o } = m; const { r, dmg } = m.S.ranjau; this.hancur(m, null); this.kejadian.push({ j: 'ledak', x, z, r: r + .1 }); this.ledakan(x, z, r, dmg, null, o, 0); } }
   },
 
   // ---------- cuaca dan waktu ----------

@@ -16,14 +16,14 @@ export class Bertahan {
     if (s.t > (this.suruh || 0)) { this.suruh = s.t + 6; const diam = []; for (const e of s.e.values()) if (e.u && e.o === this.o && e.p.k === 'diam' && !e.tuan) diam.push(e); this.serang(diam); }
   }
   mulai() {
-    const s = this.s, n = ++this.n; this.habis = 0; this.berikut = s.t + this.T.sela + min(40, n * 2); const bos = n % 5 === 0; this.titik = this.cariTitik(1 + (n > 3) + (n > 9)); if (!this.titik.length) return;
-    let modal = (900 + 520 * n + 46 * n * n) * this.T.kali * (.55 + .45 * this.manusia); const N = s.p[this.o].negara, isi = [...ISI, ...khasDari(N).filter(t => !BANGUNAN[t] && !unit(N, t).batas).map(t => [t, 1.6, 6])].filter(q => n >= q[2] && !unit(N, q[0]).kosong), W = isi.reduce((a, q) => a + q[1], 0); if (bos) for (let i = 0; i < 1 + floor(n / 15); i++) this.antre.push('bos');
+    const s = this.s, n = ++this.n; this.habis = 0; this.berikut = s.t + this.T.sela + min(40, n * 2); const bos = n % 5 === 0, ganas = s.opsi.raksasa !== false, titan = bos && ganas && n % 10 === 0; this.titik = this.cariTitik(1 + (n > 3) + (n > 9)); if (!this.titik.length) return;
+    let modal = (900 + 520 * n + 46 * n * n) * this.T.kali * (.55 + .45 * this.manusia); const N = s.p[this.o].negara, isi = [...ISI, ...khasDari(N).filter(t => !BANGUNAN[t] && !unit(N, t).batas).map(t => [t, 1.6, 6])].filter(q => n >= q[2] && !unit(N, q[0]).kosong), W = isi.reduce((a, q) => a + q[1], 0); if (bos) for (let i = 0; i < 1 + floor(n / 15); i++) this.antre.push(titan ? 'titan' : 'bos'); if (ganas && n > 6 && n % 3 === 0) for (let i = 0; i < 1 + floor(n / 12); i++) this.antre.push('buas');
     while (modal > 0 && this.antre.length < 110) { let r = s.rnd() * W, t = isi[0][0]; for (const q of isi) if ((r -= q[1]) < 0) { t = q[0]; break; } this.antre.push(t); modal -= unit(s.p[this.o].negara, t).harga; }
-    const [x, z] = this.titik[0]; s.lapor(-1, { j: 'gelombang', n, b: bos ? 1 : 0, x, z });
+    const [x, z] = this.titik[0]; s.lapor(-1, { j: 'gelombang', n, b: bos ? 1 : 0, ...(titan && { nm: unit(N, 'titan').nama }), x, z });
   }
   keluar(t) {
-    const s = this.s, [X, Z] = this.titik[floor(s.rnd() * this.titik.length)], c = s.petakKosong(X + (s.rnd() - .5) * 7, Z + (s.rnd() - .5) * 7, 10); if (!c) return; const e = s.tambahUnit(t, this.o, c[0] + .5, c[1] + .5); const k = min(3, floor(this.n / 7)); if (k && t !== 'bos') { e.vet = min(2, k); e.xp = e.S.harga * (k > 1 ? 6.1 : 2.6); }
-    if (t === 'bos') { e.maks = e.hp = e.S.hp * (.7 + this.n * .07) * (.6 + .4 * this.manusia); } this.serang([e]);
+    const s = this.s, [X, Z] = this.titik[floor(s.rnd() * this.titik.length)], c = s.petakKosong(X + (s.rnd() - .5) * 7, Z + (s.rnd() - .5) * 7, 10); if (!c) return; const e = s.tambahUnit(t, this.o, c[0] + .5, c[1] + .5); const k = min(3, floor(this.n / 7)); if (k && t !== 'bos' && !e.S.raksasa) { e.vet = min(2, k); e.xp = e.S.harga * (k > 1 ? 6.1 : 2.6); }
+    if (t === 'bos' || t === 'titan') { e.maks = e.hp = e.S.hp * (.7 + this.n * .07) * (.6 + .4 * this.manusia); } this.serang([e]);
   }
   serang(l) {
     if (!l.length) return; const s = this.s, B = []; for (const e of s.e.values()) if (e.o >= 0 && e.o !== this.o && (e.u ? e.t === 'mcv' : !e.S.remeh)) B.push(e); if (!B.length) for (const e of s.e.values()) if (e.o >= 0 && e.o !== this.o) B.push(e); if (!B.length) return;

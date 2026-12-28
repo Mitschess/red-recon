@@ -10,7 +10,7 @@ const cf = cariCloudflared(), csc = join(process.env.WINDIR, 'Microsoft.NET/Fram
 const wv = join(sini, 'webview2'); for (const f of ['Microsoft.Web.WebView2.Core.dll', 'Microsoft.Web.WebView2.WinForms.dll', 'WebView2Loader.dll']) if (!existsSync(join(wv, f))) henti(`Berkas ${f} tidak ada di aplikasi/webview2.`);
 
 console.log('Mengumpulkan isi...'); rmSync(kerja, { recursive: true, force: true }); mkdirSync(join(P, 'jendela'), { recursive: true });
-for (const f of ['server.js', 'room.js', 'sim.js', 'sistem.js', 'istimewa.js', 'bertahan.js', 'simpanan.js', 'bot.js', 'peta.js', 'kode.js', 'lan.js', 'terowongan.js', 'package.json']) copyFileSync(join(G, f), join(P, f));
+for (const f of ['server.js', 'room.js', 'sim.js', 'sistem.js', 'istimewa.js', 'bantuan.js', 'jagoan.js', 'bertahan.js', 'misi.js', 'simpanan.js', 'bot.js', 'peta.js', 'kode.js', 'lan.js', 'terowongan.js', 'package.json']) copyFileSync(join(G, f), join(P, f));
 cpSync(join(G, 'public'), join(P, 'public'), { recursive: true, preserveTimestamps: true });
 const NM = ['ws', 'three/package.json', 'three/LICENSE', 'three/build/three.module.js', 'three/build/three.core.js'];
 for (const f of NM) cpSync(join(G, 'node_modules', f), join(P, 'node_modules', f), { recursive: true, preserveTimestamps: true });
