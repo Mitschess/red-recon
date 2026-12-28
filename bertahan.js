@@ -1,5 +1,5 @@
 // Mode Bertahan: gelombang penyerang yang makin besar, dengan Behemoth tiap lima gelombang. Memakai angka acak milik sim supaya tayangan ulangnya sama persis.
-import { unit, BANGUNAN } from './public/data.js';
+import { unit, khasDari, BANGUNAN } from './public/data.js';
 const { min, max, floor, hypot } = Math;
 export const TINGKAT_B = { mudah: { kali: .7, awal: 200, sela: 95 }, sedang: { kali: 1, awal: 150, sela: 80 }, sulit: { kali: 1.4, awal: 110, sela: 65 } };
 // Isi gelombang: [jenis, bobot, mulai gelombang ke-]. Kapal hanya kalau petanya punya laut.
@@ -17,7 +17,7 @@ export class Bertahan {
   }
   mulai() {
     const s = this.s, n = ++this.n; this.habis = 0; this.berikut = s.t + this.T.sela + min(40, n * 2); const bos = n % 5 === 0; this.titik = this.cariTitik(1 + (n > 3) + (n > 9)); if (!this.titik.length) return;
-    let modal = (900 + 520 * n + 46 * n * n) * this.T.kali * (.55 + .45 * this.manusia); const isi = ISI.filter(q => n >= q[2] && !unit(s.p[this.o].negara, q[0]).kosong), W = isi.reduce((a, q) => a + q[1], 0); if (bos) for (let i = 0; i < 1 + floor(n / 15); i++) this.antre.push('bos');
+    let modal = (900 + 520 * n + 46 * n * n) * this.T.kali * (.55 + .45 * this.manusia); const N = s.p[this.o].negara, isi = [...ISI, ...khasDari(N).filter(t => !BANGUNAN[t] && !unit(N, t).batas).map(t => [t, 1.6, 6])].filter(q => n >= q[2] && !unit(N, q[0]).kosong), W = isi.reduce((a, q) => a + q[1], 0); if (bos) for (let i = 0; i < 1 + floor(n / 15); i++) this.antre.push('bos');
     while (modal > 0 && this.antre.length < 110) { let r = s.rnd() * W, t = isi[0][0]; for (const q of isi) if ((r -= q[1]) < 0) { t = q[0]; break; } this.antre.push(t); modal -= unit(s.p[this.o].negara, t).harga; }
     const [x, z] = this.titik[0]; s.lapor(-1, { j: 'gelombang', n, b: bos ? 1 : 0, x, z });
   }

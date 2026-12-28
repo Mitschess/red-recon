@@ -1,5 +1,6 @@
 // Data permainan: negara, persenjataan, bangunan, dan senjata. Dipakai server dan klien, jadi angkanya selalu sama.
-export const VERSI = 9, TICK = 1 / 20, MAKS_PEMAIN = 14, HURUF = 'ABCDEFGHIJKLMN';
+import { SENJATA_KHAS, PERAN_KHAS, BANGUNAN_KHAS } from './khas.js';
+export const VERSI = 10, TICK = 1 / 20, MAKS_PEMAIN = 14, HURUF = 'ABCDEFGHIJKLMN';
 export const WARNA = [['Red', '#e0322b'], ['Blue', '#2f7bff'], ['Green', '#35b24a'], ['Yellow', '#f2c21b'], ['Orange', '#f07a1c'], ['Purple', '#9a4be0'], ['Teal', '#1fc4c0'], ['Pink', '#f06bb0'], ['White', '#dfe5e8'], ['Brown', '#8a5a34'], ['Lime', '#a6e02f'], ['Navy', '#23408f'], ['Maroon', '#8c1f3f'], ['Slate', '#6f7f8c']];
 
 // Pengali kerusakan terhadap lapis baja: infanteri, ringan, berat, bangunan, udara, kapal, kapal selam
@@ -49,11 +50,14 @@ export const PERAN = {
   induk:   { tab: 'laut', nama: 'Aircraft carrier', harga: 4200, hp: 3400, laju: 1.35, lihat: 11, zirah: 'kapal', rad: 1.5, laut: 1, landas: 4, w: 'sam', jarak: 9.5, dmg: 90, jeda: 1.3, syarat: ['galangan', 'lab', 'lanud'], batas: 2, ket: 'A floating airfield. 4 jets take off from its deck and rearm there. Select jets and click the carrier to move them aboard.' },
   bos:  { tab: 'veh', nama: 'Behemoth', harga: 9000, hp: 7800, laju: 1.05, lihat: 10, zirah: 'berat', rad: 1.15, ruang: 99, w: 'meriam', jarak: 8.5, dmg: 260, jeda: 1.5, w2: { w: 'sam', jarak: 10, dmg: 110, jeda: 1.1 }, syarat: ['-'], gilas: 1, tahan: .7, ket: 'A land battleship. Leads every fifth wave.' },
 };
+Object.assign(SENJATA, SENJATA_KHAS); Object.assign(PERAN, PERAN_KHAS);
+// Barang khusus satu negara, urut seperti di panel: [id].
+export const khasDari = neg => [...Object.keys(PERAN_KHAS), ...Object.keys(BANGUNAN_KHAS)].filter(t => (PERAN_KHAS[t] || BANGUNAN_KHAS[t]).khas === neg);
 // Ruang yang dipakai satu unit di dalam angkutan, dan jumlah ruang yang sudah terpakai.
 export const ruang = S => S.ruang || (S.tab === 'inf' ? 1 : S.zirah === 'berat' ? 8 : 4), terisi = e => { let n = 0; for (const u of e.huni || []) n += ruang(u.S); return n; };
 // Boleh tidaknya e naik ke angkutan atau masuk gedung t, tanpa melihat sisa ruangnya. Aturannya sama dengan bisaHuni di server.
 export const bolehNaik = (e, t) => e !== t && !e.tuan && !t.tuan && !!t.S.muat && (e.S.huni ? t.u || !!e.S.w : !!t.S.bawa && e.S.tab === 'veh' && !e.S.udara && ruang(e.S) <= t.S.muat);
-export const URUT_INF = ['inf', 'at', 'bahu', 'jitu', 'tek', 'sf'], URUT_VEH = ['panen', 'ifv', 'angkut', 'amfibi', 'mbt', 'tankangkut', 'sam', 'sph', 'mlrs', 'heli', 'heliangkut', 'uav', 'cegat', 'jet', 'gempur', 'mcv'], URUT_LAUT = ['fregat', 'pendarat', 'perusak', 'selam', 'induk'];
+export const URUT_INF = ['inf', 'at', 'bahu', 'jitu', 'tek', 'sf', ...Object.keys(PERAN_KHAS).filter(t => PERAN_KHAS[t].tab === 'inf')], URUT_VEH = ['panen', 'ifv', 'angkut', 'amfibi', 'mbt', 'tankangkut', ...Object.keys(PERAN_KHAS).filter(t => PERAN_KHAS[t].tab === 'veh'), 'sam', 'sph', 'mlrs', 'heli', 'heliangkut', 'uav', 'cegat', 'jet', 'gempur', 'mcv'], URUT_LAUT = ['fregat', 'pendarat', 'perusak', 'selam', 'induk'];
 
 // Bangunan. w×h dalam petak. listrik positif = menghasilkan. pad: tempat parkir jet. garis: berapa petak yang bisa dipasang sekali tarik.
 // remeh: tidak dihitung waktu menentukan siapa yang masih punya markas. tempel: harus menyentuh salah satu bangunan itu.
@@ -91,7 +95,8 @@ export const BANGUNAN = {
   balai:   { tab: '', nama: 'City hall', w: 3, h: 3, harga: 2000, hp: 3000, lihat: 9, listrik: 0, netral: 1, wilayah: 'uang', ket: 'Keep troops nearby with no enemy around to take the city. Pays $18 every second while you hold it.' },
   stasiun: { tab: '', nama: 'Radio station', w: 2, h: 2, harga: 1500, hp: 2000, lihat: 17, listrik: 0, netral: 1, wilayah: 'sinyal', ket: 'Keep troops nearby with no enemy around to take it. Reveals a huge area and recharges your powers 20% faster.' },
 };
-export const URUT_BLD = ['listrik', 'barak', 'kilang', 'pabrik', 'radar', 'bengkel', 'klinik', 'lanud', 'apron', 'galangan', 'lab'], URUT_DEF = ['tembok', 'gerbang', 'senmes', 'bunker', 'ranjau', 'rudalat', 'artileri', 'hanud', 'tangkis', 'pantai', 'silo'];
+Object.assign(BANGUNAN, BANGUNAN_KHAS); const bgnKhas = tab => Object.keys(BANGUNAN_KHAS).filter(t => BANGUNAN_KHAS[t].tab === tab);
+export const URUT_BLD = ['listrik', 'barak', 'kilang', 'pabrik', 'radar', 'bengkel', 'klinik', 'lanud', 'apron', 'galangan', 'lab', ...bgnKhas('bld')], URUT_DEF = ['tembok', 'gerbang', 'senmes', 'bunker', ...bgnKhas('def'), 'ranjau', 'rudalat', 'artileri', 'hanud', 'tangkis', 'pantai', 'silo'];
 // Bangunan yang berdiri berdempetan (celah paling banyak satu petak) tersambung dan saling menguatkan. [jenis, tetangga, tambahan per tetangga, paling banyak, teks]
 export const SAMBUNG = [['listrik', 'listrik', .1, 3, 'power'], ['kilang', 'kilang', .08, 2, 'ore income'], ['barak', 'barak', .15, 2, 'training speed'], ['pabrik', 'bengkel', .2, 1, 'assembly speed'], ['pabrik', 'pabrik', .1, 2, 'assembly speed'], ['lab', 'radar', .2, 1, 'research speed'], ['hanud', 'radar', .15, 1, 'range'], ['lanud', 'apron', .2, 2, 'rearming speed'], ['silo', 'lab', .12, 1, 'superweapon recharge']];
 export const celah = (ax, az, aw, ah, bx, bz, bw, bh) => { const dx = Math.max(bx - ax - aw, ax - bx - bw), dz = Math.max(bz - az - ah, az - bz - bh); return dx < 0 || dz < 0 ? Math.max(dx, dz) : 9; };

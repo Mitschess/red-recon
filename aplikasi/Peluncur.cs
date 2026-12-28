@@ -2,7 +2,7 @@
 // Ditulis untuk C# 5 supaya bisa dirakit dengan csc.exe bawaan Windows (lihat buat-exe.mjs).
 using System; using System.Diagnostics; using System.Drawing; using System.IO; using System.IO.Compression; using System.Linq; using System.Net; using System.Net.Sockets;
 using System.Reflection; using System.Runtime.CompilerServices; using System.Runtime.InteropServices; using System.Security.Cryptography; using System.Text; using System.Threading; using System.Threading.Tasks; using System.Windows.Forms;
-[assembly: AssemblyTitle("Red Recon")] [assembly: AssemblyProduct("Red Recon")] [assembly: AssemblyDescription("Modern war strategy with LAN and room codes")] [assembly: AssemblyVersion("1.3.0.0")]
+[assembly: AssemblyTitle("Red Recon")] [assembly: AssemblyProduct("Red Recon")] [assembly: AssemblyDescription("Modern war strategy with LAN and room codes")] [assembly: AssemblyVersion("1.4.0.0")]
 
 static class Peluncur {
   public const string Judul = "Red Recon"; public static readonly Color Gelap = Color.FromArgb(20, 23, 26), Merah = Color.FromArgb(229, 55, 42);

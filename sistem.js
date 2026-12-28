@@ -18,7 +18,7 @@ export const Sistem = {
   bolehRiset(p, k) { return Object.hasOwn(RISET, k) && this.punya(p.no, 'lab') && !p.riset.has(k) && (!RISET[k].syarat || p.riset.has(RISET[k].syarat)); },
   langkahRiset(p, dt) {
     const a = p.antre.riset, it = a[0]; if (!it || it.tahan) return; const S = RISET[it.t]; let v = 0; for (const e of this.e.values()) if (e.t === 'lab' && e.o === p.no) v = max(v, 1 + (e.sb || 0)); if (!v) return; if (!this.bolehRiset(p, it.t)) { p.uang += it.bayar; a.shift(); return; }
-    this.cicil(p, it, S, dt * v * (this.kurang(p.no) ? .5 : 1)); if (it.maju >= 1) { a.shift(); p.riset.add(it.t); this.segarkanSifat(p); this.hitungListrik(p.no); this.lapor(p.no, { j: 'riset', t: it.t }); }
+    this.cicil(p, it, S, dt * v * (1 + (p.negeri?.cepat.riset || 0)) * (this.kurang(p.no) ? .5 : 1)); if (it.maju >= 1) { a.shift(); p.riset.add(it.t); this.segarkanSifat(p); this.hitungListrik(p.no); this.lapor(p.no, { j: 'riset', t: it.t }); }
   },
   perintahRiset(p, m) {
     const a = p.antre.riset; if (m.c === 'riset') { const lama = a.find(i => i.t === m.b); if (lama) { lama.tahan = false; return; } if (typeof m.b === 'string' && a.length < 6 && Object.hasOwn(RISET, m.b) && this.punya(p.no, 'lab') && !p.riset.has(m.b) && (!RISET[m.b].syarat || p.riset.has(RISET[m.b].syarat) || a.some(i => i.t === RISET[m.b].syarat))) a.push({ t: m.b, maju: 0, bayar: 0 }); }

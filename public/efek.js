@@ -1,5 +1,5 @@
 // Ledakan, asap, kilat laras, peluru, jejak rudal, bekas hangus, dan serpihan.
-import * as T from 'three'; import { derau, YAIR } from './medan.js'; import { SENJATA } from './data.js'; import { opt } from './setelan.js'; import { aman } from './galat.js'; import { aneh, W_ANEH } from './efekAneh.js'; import { bencana, TIBA } from './bencana.js';
+import * as T from 'three'; import { derau, YAIR } from './medan.js'; import { SENJATA } from './data.js'; import { opt } from './setelan.js'; import { aman } from './galat.js'; import { aneh, W_ANEH } from './efekAneh.js'; import { bencana, TIBA } from './bencana.js'; import { efekKhas, W_KHAS } from './efekKhas.js';
 const { random: R, sin, cos, min, max, hypot, PI } = Math, A = (a, b) => a + R() * (b - a), N = 5000;
 export class Efek {
   constructor(sc, medan, view) {
@@ -30,7 +30,7 @@ export class Efek {
   gosong(x, z, s) { const i = this.nHangus++ % 260; this.hangus.setMatrixAt(i, M4.compose(P.set(x, this.medan.yUnit(x, z) + .02, z), Q.setFromAxisAngle(Y, R() * 6.28), S.set(s, 1, s))); this.hangus.count = min(260, this.nHangus); this.hangus.instanceMatrix.needsUpdate = true; }
   // Dampak satu tembakan di titik kena.
   kena(w, x, y, z, air) {
-    if (W_ANEH[w]) return this.kenaAneh(w, x, y, z, air);
+    if (W_KHAS[w]) return this.kenaKhas(w, x, y, z, air); if (W_ANEH[w]) return this.kenaAneh(w, x, y, z, air);
     if (w === 'senapan' || w === 'komando' || w === 'runduk' || w === 'mg') { this.percik(x + A(-.1, .1), y, z + A(-.1, .1), 2, 1.2); if (R() < .3) this.debu(x, y - .1, z, .12); } else if (w === 'kanon30') { this.percik(x, y, z, 5, 1.6); this.p({ x, y, z, l: .12, s0: .25, s1: .4, c0: [6, 3, 1], tb: 1, b: 1 }); this.asap(x, y, z, .12, .6, .25, .35); }
     else this.ledak(x, y, z, { meriam: .62, atgm: .7, hellfire: .72, asm: 1.05, howitzer: 1.05, roket: .8, sam: .6, meriamlaut: .75, jelajah: 1.15, antikapal: 1.25, torpedo: 1.3 }[w] || .7, { air: air && w !== 'sam', udara: w === 'sam', hangus: w !== 'sam' && !air });
   }
@@ -47,7 +47,7 @@ export class Efek {
   }
   // Tembakan dari a (titik laras) ke sasaran. sas: fungsi yang memberi posisi sasaran saat ini.
   tembak(w, a, sas, lama, arah) {
-    if (W_ANEH[w]) return this.tembakAneh(w, a, sas, lama, arah);
+    if (W_KHAS[w]) return this.tembakKhas(w, a, sas, lama, arah); if (W_ANEH[w]) return this.tembakAneh(w, a, sas, lama, arah);
     const W = SENJATA[w], B = w === 'meriam' || w === 'howitzer' || w === 'meriamlaut'; if (W.v > 20 && !W.lengkung) { this.kilat(a[0], a[1], a[2], w === 'meriam' ? .62 : w === 'kanon30' ? .3 : .17); }
     if (B) { this.kilat(a[0], a[1], a[2], .8); for (let i = 0; i < 5; i++) this.p({ x: a[0], y: a[1], z: a[2], vx: sin(arah) * A(.6, 2.4) + A(-.3, .3), vy: A(0, .4), vz: cos(arah) * A(.6, 2.4) + A(-.3, .3), l: A(.5, 1.1), s0: .14, s1: .6, c0: [.5, .48, .45], a: .4, seret: 3 }); }
     if (!B && W.v <= 20 && w !== 'torpedo') { this.kilat(a[0], a[1], a[2], .3, [6, 4, 2]); for (let i = 0; i < 4; i++) this.p({ x: a[0], y: a[1], z: a[2], vx: -sin(arah) * A(.3, 1.4), vy: A(.05, .5), vz: -cos(arah) * A(.3, 1.4), l: A(.6, 1.2), s0: .15, s1: .6, c0: [.72, .72, .72], a: .35, seret: 2 }); }
@@ -58,11 +58,11 @@ export class Efek {
     for (const e of this.antre) if ((e.t -= dt) <= 0) aman('efek', e.f); this.antre = this.antre.filter(e => e.t > 0);
     // peluru
     let m = 0; this.rudal.length = 0; this.drone = []; this.benda = []; for (const q of this.pel) { q.u += dt; const k = min(1, q.u / q.l), b = q.sas(), pos = f => [q.a[0] + (b[0] - q.a[0]) * f, q.a[1] + (b[1] - q.a[1]) * f + q.lengkung * 4 * f * (1 - f), q.a[2] + (b[2] - q.a[2]) * f], c = pos(k), d = pos(max(0, k - .02));
-      if (q.aneh) this.pelAneh(q, c, d); else if (q.w === 'torpedo') { for (let i = 0; i < 2; i++) this.p({ x: c[0] + A(-.06, .06), y: YAIR + .02, z: c[2] + A(-.06, .06), l: A(.8, 1.8), s0: .1, s1: .34, c0: [.85, .95, 1], a: .42 }); }
+      if (q.khas) this.pelKhas(q, c, d); else if (q.aneh) this.pelAneh(q, c, d); else if (q.w === 'torpedo') { for (let i = 0; i < 2; i++) this.p({ x: c[0] + A(-.06, .06), y: YAIR + .02, z: c[2] + A(-.06, .06), l: A(.8, 1.8), s0: .1, s1: .34, c0: [.85, .95, 1], a: .42 }); }
       else if (q.rudal) { this.rudal.push([c, d, q.w === 'jelajah' || q.w === 'antikapal' || q.w === 'asm' ? 1.25 : q.w === 'roket' || q.w === 'sam' ? 1 : .75]); const D = hypot(c[0] - q.lama[0], c[1] - q.lama[1], c[2] - q.lama[2]), s = min(8, Math.ceil(D / .16)); for (let i = 0; i < s; i++) { const f = i / s; this.p({ x: q.lama[0] + (c[0] - q.lama[0]) * f, y: q.lama[1] + (c[1] - q.lama[1]) * f, z: q.lama[2] + (c[2] - q.lama[2]) * f, vx: A(-.05, .05), vy: A(0, .1), vz: A(-.05, .05), l: A(.7, 1.5), s0: .07, s1: .3, c0: [.8, .8, .8], a: .34 }); } this.p({ x: d[0], y: d[1], z: d[2], l: .06, s0: .28, s1: .2, c0: [8, 4, 1.4], tb: 1, b: 1 }); q.lama = c; }
       else if (m < 600) { const L = q.w === 'meriam' ? .8 : q.lengkung ? .16 : .55, D = hypot(b[0] - q.a[0], b[1] - q.a[1], b[2] - q.a[2]) || 1, e = pos(max(0, k - L / D)), lb = q.w === 'meriam' ? .055 : q.lengkung ? .07 : q.w === 'kanon30' ? .035 : .018; V.set(c[0] - e[0], c[1] - e[1], c[2] - e[2]); const pj = V.length() || .01; Q.setFromUnitVectors(ZZ, V.divideScalar(pj)); this.im.setMatrixAt(m, M4.compose(P.set((c[0] + e[0]) / 2, (c[1] + e[1]) / 2, (c[2] + e[2]) / 2), Q, S.set(lb, lb, max(.1, pj)))); this.im.setColorAt(m++, q.w === 'senapan' || q.w === 'komando' ? C1 : q.lengkung ? C3 : C2); if (q.lengkung && R() < .5) this.p({ x: c[0], y: c[1], z: c[2], l: .5, s0: .06, s1: .2, c0: [.6, .6, .6], a: .3 }); }
       if (k >= 1) { q.habis = true; const j = this.medan.jenis[Math.floor(b[2]) * this.medan.n + Math.floor(b[0])]; this.kena(q.w, b[0], b[1], b[2], j === 3 || j === 5 && b[1] < .1); this.saatKena?.(q.w, b[0], b[2]); } }
-    this.pel = this.pel.filter(q => !q.habis); m = this.langkahBencana(this.langkahAneh(m, dt), dt); this.im.count = m; if (m) { this.im.instanceMatrix.needsUpdate = true; this.im.instanceColor.needsUpdate = true; }
+    this.pel = this.pel.filter(q => !q.habis); this.langkahKhas(dt); m = this.langkahBencana(this.langkahAneh(m, dt), dt); this.im.count = m; if (m) { this.im.instanceMatrix.needsUpdate = true; this.im.instanceColor.needsUpdate = true; }
     const ekor = (c, d, k, s, w = [.8, .78, .76], l = 2) => { const n = min(16, 2 + hypot(c[0] - d[0], c[1] - d[1], c[2] - d[2]) / .22 | 0); for (let i = 0; i < n; i++) { const f = i / n; this.p({ x: d[0] + (c[0] - d[0]) * f + A(-k, k), y: d[1] + (c[1] - d[1]) * f, z: d[2] + (c[2] - d[2]) * f + A(-k, k), vx: A(-k, k), vy: A(-k, k), vz: A(-k, k), l: l * A(.6, 1.2), s0: s * .3, s1: s, c0: w, a: .45, seret: 1 }); } };
     for (const q of this.bal || []) { q.u += dt; const k = q.u / q.l, t = q.rendah ? min(9, k * 11) : .6 + k * k * 40, c = q.rendah ? [q.X + max(0, k - .4) * 14, t, q.Z + max(0, k - .4) * 14] : [q.X, t, q.Z], d = q.lama || [c[0], c[1] - .2, c[2]]; this.rudal.push([c, d, 3]); ekor([c[0], c[1] - .3, c[2]], [d[0], d[1] - .3, d[2]], .12, 1.1, undefined, 2.6); this.p({ x: c[0], y: c[1] - .5, z: c[2], l: .07, s0: 1.2, s1: .9, c0: [12, 7, 3], tb: 1, b: 1 }); q.lama = c; if (q.u < .9) for (let i = 0; i < 3; i++) this.p({ x: q.X, y: .3, z: q.Z, vx: A(-2.4, 2.4), vy: A(0, .5), vz: A(-2.4, 2.4), l: A(1, 2), s0: .4, s1: 1.5, c0: [.75, .73, .7], a: .5, seret: 2 }); } if (this.bal) this.bal = this.bal.filter(q => q.u < q.l);
     for (const q of this.tiba || []) { q.u += dt; if (q.s?.u) { q.x = q.s.x; q.z = q.s.z; } const k = min(1, q.u / q.l), t = 1 - k, y = this.medan.yUnit(q.x, q.z), sx = sin(q.a), cz = cos(q.a); let c;
@@ -82,5 +82,5 @@ export class Efek {
     this.g.instanceCount = n; for (const b of [iP, iC, iS]) { b.clearUpdateRanges(); b.addUpdateRange(0, n * 4); b.needsUpdate = true; }
   }
 }
-Object.assign(Efek.prototype, aneh, bencana);
+Object.assign(Efek.prototype, aneh, bencana, efekKhas);
 const M4 = new T.Matrix4(), P = new T.Vector3(), Q = new T.Quaternion(), S = new T.Vector3(), Y = new T.Vector3(0, 1, 0), V = new T.Vector3(), ZZ = new T.Vector3(0, 0, 1), C1 = new T.Color(5, 3.6, 1.6), C2 = new T.Color(9, 4.6, 1.2), C3 = new T.Color(3, 1.6, .7);
